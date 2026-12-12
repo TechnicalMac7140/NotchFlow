@@ -44,28 +44,31 @@ enum IslandMetrics {
         notchWidth: CGFloat,
         notchHeight: CGFloat,
         isLive: Bool,
-        hasNotification: Bool = false
+        hasNotification: Bool = false,
+        scale: CGFloat = 1
     ) -> CGSize {
+        let scale = min(max(scale, 0.7), 1.3)
         if hasNotch {
             let wingHeight = min(max(notchHeight, 24), 40)
+            let wing = Theme.wingWidth * scale
             if hasNotification {
                 return CGSize(
-                    width: notchWidth + Theme.wingWidth * 2,
-                    height: wingHeight + Theme.notificationExtraHeight
+                    width: notchWidth + wing * 2,
+                    height: wingHeight + Theme.notificationExtraHeight * scale
                 )
             }
-            let width = notchWidth + (isLive ? Theme.wingWidth * 2 : 0)
-            let height = wingHeight + (isLive ? Theme.compactExtraHeight : 2)
+            let width = notchWidth + (isLive ? wing * 2 : 0)
+            let height = wingHeight + (isLive ? Theme.compactExtraHeight * scale : 2)
             return CGSize(width: width, height: height)
         }
 
         if hasNotification {
-            return CGSize(width: Theme.notificationWidth, height: Theme.notificationHeight)
+            return CGSize(width: Theme.notificationWidth * scale, height: Theme.notificationHeight * scale)
         }
 
         return isLive
-            ? CGSize(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
-            : CGSize(width: Theme.notchlessIdleWidth, height: Theme.notchlessIdleHeight)
+            ? CGSize(width: Theme.notchlessLiveWidth * scale, height: Theme.notchlessLiveHeight * scale)
+            : CGSize(width: Theme.notchlessIdleWidth * scale, height: Theme.notchlessIdleHeight * scale)
     }
 
     static func cornerRadius(

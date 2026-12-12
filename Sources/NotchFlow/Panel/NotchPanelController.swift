@@ -11,6 +11,9 @@ final class NotchPanelController {
     private let power = PowerAlert()
     private let notifications = NotificationMonitor()
     private let lyrics = LyricsService()
+    private let countdown = TimerModel()
+    private let shelf = ShelfModel()
+    private let settings = SettingsStore.shared
     private let panel: NotchPanel
 
     private var panelFrame: NSRect = .zero
@@ -23,6 +26,7 @@ final class NotchPanelController {
     private var lastPageStep = Date.distantPast
     private var pageLatch = false
     private var screenID: CGDirectDisplayID?
+    private var hasOpenedOnce = false
 
     private(set) var isPinned = false
 
@@ -61,7 +65,9 @@ final class NotchPanelController {
                 volume: volume,
                 power: power,
                 notifications: notifications,
-                lyrics: lyrics
+                lyrics: lyrics,
+                timer: countdown,
+                shelf: shelf
             )
         )
         hosting.frame = NSRect(origin: .zero, size: size)
@@ -72,6 +78,36 @@ final class NotchPanelController {
         power.start()
         notifications.start()
         lyrics.update(player.track)
+
+        state.apply(pages: settings.enabledModes)
+        state.islandScale = CGFloat(settings.islandScale)
+
+        settings.$pages
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.state.apply(pages: self.settings.enabledModes)
+                    self.positionPanel()
+                }
+            }
+            .store(in: &subscriptions)
+
+        settings.$islandScale
+            .sink { [weak self] value in
+                MainActor.assumeIsolated {
+                    self?.state.islandScale = CGFloat(value)
+                    self?.positionPanel()
+                }
+            }
+            .store(in: &subscriptions)
+
+        settings.$screenID
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.positionPanel()
+                }
+            }
+            .store(in: &subscriptions)
 
         // The compact island grows when a track appears or the volume HUD shows:
         // widen the hover area at once.
@@ -199,8 +235,11 @@ final class NotchPanelController {
 
     private func setExpanded(_ expanded: Bool) {
         guard state.isExpanded != expanded else { return }
-        if expanded {
+        // The first opening picks a page; after that the panel comes back on
+        // the page the user left, so music alone stays music alone.
+        if expanded, !hasOpenedOnce {
             state.resetMode(hasTrack: player.track != nil)
+            hasOpenedOnce = true
         }
         state.isExpanded = expanded
         panel.ignoresMouseEvents = !expanded
@@ -306,7 +345,8 @@ final class NotchPanelController {
             notchWidth: metrics.notchWidth,
             notchHeight: metrics.notchHeight,
             isLive: isLive,
-            hasNotification: notifications.current != nil
+            hasNotification: notifications.current != nil,
+            scale: state.islandScale
         )
 
         hoverRect = NSRect(
@@ -319,6 +359,11 @@ final class NotchPanelController {
 
     /// Stays on the screen it started on, so the island does not jump between displays.
     private func targetScreen() -> NSScreen? {
+        if let chosen = settings.screenID,
+           let screen = NSScreen.screens.first(where: { displayID(of: $0) == chosen }) {
+            return screen
+        }
+
         if let id = screenID,
            let screen = NSScreen.screens.first(where: { displayID(of: $0) == id }) {
             return screen

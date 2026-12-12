@@ -6,9 +6,11 @@ Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, e
 
 Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
+La version 2.0 est une **bêta**, marquée « Pre-release » sur GitHub.
+
 ## Télécharger
 
-Téléchargez `NotchFlow-1.0.dmg` dans la [dernière version](https://github.com/TechnicalMac7140/NotchFlow/releases/latest), ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-2.0.dmg` dans la [dernière version](https://github.com/TechnicalMac7140/NotchFlow/releases/latest), ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
@@ -29,13 +31,15 @@ xattr -dr com.apple.quarantine /Applications/NotchFlow.app
 
 ### Le panneau ouvert
 
-Trois pages, comme les widgets d'Alcove. Balayez à deux doigts sur le panneau, ou cliquez sur les points en bas, pour changer de page.
+Cinq pages, comme les widgets d'Alcove. Balayez à deux doigts sur le panneau, ou cliquez sur les points en bas, pour changer de page.
 
 1. **Duo** : pochette, titre, artiste, progression, boutons et onde à gauche ; heure, date, prochain rendez-vous et batterie à droite. C'est la page d'ouverture quand la musique joue.
-2. **Musique** (style Canapé) : grande pochette avec un halo de ses couleurs, titre en gras, contrôles ronds, onde large. La pochette respire doucement et ses couleurs bougent en fond du panneau. Sous le titre, les paroles synchronisées défilent. Faites glisser la barre pour avancer dans le morceau, cliquez sur le cœur pour aimer un titre de Musique, et choisissez la sortie audio (AirPods, écran) avec le bouton AirPlay.
+2. **Musique** (style Canapé) : grande pochette avec un halo de ses couleurs, titre en gras, contrôles ronds, onde large. La pochette respire doucement et ses couleurs bougent en fond du panneau. Sous le titre, les paroles synchronisées défilent ; les boutons **−** et **+** les décalent de 0,25 s quand le fichier est en avance ou en retard. Les paroles restent disponibles hors ligne après une première écoute. Faites glisser la barre pour avancer dans le morceau, cliquez sur le cœur pour aimer un titre de Musique, et choisissez la sortie audio (AirPods, écran) avec le bouton AirPlay.
 3. **Calendrier** (style Alcove) : mois en cours avec aujourd'hui en blanc et un point sur les jours qui ont un rendez-vous ; la liste des rendez-vous du jour à droite. C'est la page d'ouverture quand rien ne joue.
+4. **Minuteur** : 1, 5, 10 ou 25 minutes, avec départ, pause et remise à zéro. Le compte à rebours continue quand le panneau est fermé.
+5. **Dépôt** : glissez des fichiers sur le panneau pour les garder sous la main. Cliquez pour ouvrir, glissez pour les sortir. L'app garde un lien vers le fichier, sans le déplacer.
 
-Le panneau se ferme seul quand la souris le quitte.
+Le panneau se ferme seul quand la souris le quitte, et revient sur la **même page** à la prochaine ouverture.
 
 ## Configuration requise
 
@@ -97,6 +101,20 @@ tccutil reset Accessibility com.notchflow.app
 
 Relancez ensuite NotchFlow et acceptez la nouvelle demande.
 
+## Réglages
+
+Menu de l'icône → **Réglages…** (ou Cmd+,).
+
+- **Lancer au démarrage** : NotchFlow démarre avec la session.
+- **Taille de l'île** : petite, normale ou grande.
+- **Écran** : l'écran qui porte l'île, utile avec un écran externe.
+- **Pages** : activez ou masquez chaque page. La dernière page ne peut pas être retirée.
+- **Mises à jour** : vérifie la dernière version sur GitHub.
+
+## Lecteurs
+
+Spotify et Musique passent par AppleScript : l'app garde le cœur, la sortie audio et la barre de progression. Safari (YouTube), Podcasts, VLC et les autres lecteurs passent par la session « Lecture en cours » de macOS : titre, artiste, pochette, lecture, pause, suivant et précédent. La progression reste alors en lecture seule.
+
 ## Vérifications
 
 Les contrôles de l'alerte batterie et du lecteur de paroles sont dans `Tests/NotchFlowTests` :
@@ -106,9 +124,16 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift test
 ```
 
-Dans Xcode, **Cmd+U** lance les mêmes 15 vérifications avec le schéma NotchFlow. L'app sert alors d'hôte de test et ne démarre pas l'île.
+Dans Xcode, **Cmd+U** lance les mêmes 30 vérifications avec le schéma NotchFlow. L'app sert alors d'hôte de test et ne démarre pas l'île.
 
-15 vérifications : 9 pour `PowerAlert` (charge, seuils de 20 % et 10 %, batterie pleine, silence au lancement) et 6 pour `LyricsParser` (horodatages, métadonnées, tri, lignes invalides).
+30 vérifications : 9 pour `PowerAlert` (charge, seuils de 20 % et 10 %, batterie pleine, silence au lancement), 6 pour `LyricsParser` (horodatages, métadonnées, tri, lignes invalides), 6 pour `PanelState` (pages, navigation, mémoire), 5 pour `TimerModel` et 4 pour le décalage des paroles.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` lance à chaque envoi, sur GitHub Actions :
+
+- les 30 vérifications (`xcodebuild test`) ;
+- la compilation Release.
 
 ## Structure
 
@@ -122,25 +147,33 @@ Sources/NotchFlow/
     NotchPanel.swift          panneau flottant au-dessus de la barre de menus
     NotchPanelController.swift  position, survol, gestes, ouverture et fermeture
   Views/
-    NotchRootView.swift       île, alertes, pages Duo et Musique, paroles
+    NotchRootView.swift       île, alertes, pages et paroles
     CalendarPage.swift        page calendrier (mois + rendez-vous du jour)
+    TimerPage.swift           page minuteur
+    ShelfPage.swift           page dépôt de fichiers
+    SettingsView.swift        fenêtre de réglages
     PlayerCard.swift          pochette, progression, boutons, onde
     InfoColumn.swift          horloge, date, agenda, batterie
     ArtworkBackdrop.swift     fond animé avec les couleurs de la pochette
     IslandShape.swift         Forme noire arrondie en bas
     Theme.swift               couleurs et tailles
   Services/
-    NowPlayingModel.swift     lecture via AppleScript
+    NowPlayingModel.swift     Spotify/Musique (AppleScript) + session système
+    MediaRemoteService.swift  lecture « en cours » et commandes système
+    SettingsStore.swift       pages, taille, écran, lancement au démarrage
+    TimerModel.swift          compte à rebours
+    ShelfModel.swift          fichiers du dépôt
+    UpdateChecker.swift       vérification des versions GitHub
     SystemModel.swift         batterie (IOKit) et calendrier (EventKit)
     VolumeMonitor.swift       volume de sortie (CoreAudio) et HUD
     PowerAlert.swift          charge, batterie faible et batterie pleine
     NotificationMonitor.swift bannières macOS via l'API Accessibilité
     LyricsParser.swift        lecture du format LRC
-    LyricsService.swift       paroles synchronisées (lrclib.net)
+    LyricsService.swift       paroles synchronisées (lrclib.net), cache et décalage
 Resources/Info.plist          bundle de l'app
 Resources/AppIcon.icns        icône de l'app
 Scripts/build-app.sh          compilation + bundle .app
-Tests/NotchFlowTests/         vérifications batterie et paroles
+Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 ```
 
 ## Personnaliser
@@ -151,6 +184,9 @@ Tests/NotchFlowTests/         vérifications batterie et paroles
 - Largeur de l'île sans encoche : `Theme.notchlessIdleWidth` et `Theme.notchlessLiveWidth`.
 - Seuils de batterie faible : `PowerAlert.lowThresholds` (20 et 10).
 - Durée de l'alerte de notification : `NotificationMonitor.visibleSeconds` (5 s).
+- Pages activées, taille de l'île, écran et lancement : menu **Réglages…** (stockés dans UserDefaults).
+- Décalage des paroles : boutons − et + sur la page Musique (0,25 s, ±10 s).
+- Durées du minuteur : `TimerModel.presets`.
 
 ## Limites connues
 
@@ -159,10 +195,16 @@ Tests/NotchFlowTests/         vérifications batterie et paroles
 - Les notifications passent par l'API Accessibilité. Après une recompilation, macOS peut redemander l'autorisation. Une seule bannière est affichée à la fois.
 - Les paroles viennent de lrclib.net : elles peuvent manquer ou être décalées. Sans réseau, le titre et l'album restent affichés.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
-- Pas de HUD de luminosité, pas de dépôt de fichiers (shelf).
+- La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS. L'app se rabat alors sur Spotify et Musique.
+- Les mises à jour : le dépôt est privé, donc GitHub refuse la vérification anonyme. « Vérifier les mises à jour » ouvre alors la page des versions. Une mise à jour automatique (Sparkle) demande un flux public.
+- Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
+- Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
+- Pas de HUD de luminosité.
 - Le HUD de volume dépend du périphérique de sortie : certains écrans et cartes USB n'exposent pas de volume réglable.
 - Avec un écran externe, le volume passe souvent par l'écran lui-même : le HUD peut alors ne rien afficher.
 
 ## Dépôt
 
 Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt privé).
+
+Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases

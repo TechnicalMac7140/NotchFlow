@@ -1,8 +1,10 @@
 import Combine
+import CryptoKit
 import Foundation
 
 /// Finds time-synced lyrics for the current track.
 /// Source: lrclib.net, a free and open lyrics database. No account or key.
+/// Results are kept on disk, so a song seen once keeps its lyrics offline.
 @MainActor
 final class LyricsService: ObservableObject {
     struct Key: Equatable {
@@ -21,18 +23,31 @@ final class LyricsService: ObservableObject {
         var cacheKey: String { "\(title)|\(artist)|\(album)|\(duration)" }
     }
 
+    private static let offsetKey = "lyricsOffset"
+
     @Published private(set) var lines: [LyricLine] = []
+    /// Positive values show the lyrics later. Step: 0.25 s, range: ±10 s.
+    @Published private(set) var offset: Double = 0
 
     private(set) var key: Key?
     private var task: Task<Void, Never>?
     private var cache: [String: [LyricLine]] = [:]
     private let session: URLSession
+    private let cacheDirectory: URL?
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 8
         configuration.timeoutIntervalForResource = 12
         session = URLSession(configuration: configuration)
+
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        cacheDirectory = base?.appendingPathComponent("NotchFlow/Lyrics", isDirectory: true)
+        if let cacheDirectory {
+            try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        }
+
+        offset = UserDefaults.standard.double(forKey: Self.offsetKey)
     }
 
     /// Called on every player refresh. The key check keeps the network quiet.
@@ -48,7 +63,8 @@ final class LyricsService: ObservableObject {
         key = next
         task?.cancel()
 
-        if let cached = cache[next.cacheKey] {
+        if let cached = cache[next.cacheKey] ?? loadFromDisk(next) {
+            cache[next.cacheKey] = cached
             lines = cached
             return
         }
@@ -59,29 +75,16 @@ final class LyricsService: ObservableObject {
             let fetched = await Self.fetch(next, session: session)
             guard !Task.isCancelled, let self, self.key == next else { return }
             self.lines = fetched
+            guard !fetched.isEmpty else { return }
             if self.cache.count > 40 { self.cache.removeAll() }
             self.cache[next.cacheKey] = fetched
+            self.saveToDisk(fetched, for: next)
         }
     }
 
-    /// Index of the line that holds the playhead, or -1 before the first line.
+    /// Index of the line that holds the playhead, offset included.
     func index(at time: Double) -> Int {
-        guard !lines.isEmpty else { return -1 }
-        var low = 0
-        var high = lines.count - 1
-        var result = -1
-
-        while low <= high {
-            let middle = (low + high) / 2
-            // A short lead-in makes the line arrive with the voice.
-            if lines[middle].time <= time + 0.15 {
-                result = middle
-                low = middle + 1
-            } else {
-                high = middle - 1
-            }
-        }
-        return result
+        LyricsTimeline.index(lines: lines, at: time, offset: offset)
     }
 
     func text(at index: Int) -> String? {
@@ -89,10 +92,44 @@ final class LyricsService: ObservableObject {
         return lines[index].text
     }
 
+    func shift(by seconds: Double) {
+        setOffset(offset + seconds)
+    }
+
+    func resetOffset() {
+        setOffset(0)
+    }
+
+    private func setOffset(_ value: Double) {
+        let stepped = (value * 4).rounded() / 4
+        offset = min(max(stepped, -10), 10)
+        UserDefaults.standard.set(offset, forKey: Self.offsetKey)
+    }
+
     private func clear() {
         task?.cancel()
         key = nil
         lines = []
+    }
+
+    // MARK: - Disk cache
+
+    private func cacheFile(for key: Key) -> URL? {
+        guard let cacheDirectory else { return nil }
+        let digest = SHA256.hash(data: Data(key.cacheKey.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return cacheDirectory.appendingPathComponent(digest + ".json")
+    }
+
+    private func loadFromDisk(_ key: Key) -> [LyricLine]? {
+        guard let url = cacheFile(for: key), let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode([LyricLine].self, from: data)
+    }
+
+    private func saveToDisk(_ lines: [LyricLine], for key: Key) {
+        guard let url = cacheFile(for: key), let data = try? JSONEncoder().encode(lines) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 
     // MARK: - Network
@@ -125,7 +162,7 @@ final class LyricsService: ObservableObject {
 
         guard let url = components?.url else { return nil }
         var request = URLRequest(url: url)
-        request.setValue("NotchFlow/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("NotchFlow/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         do {

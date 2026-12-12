@@ -1,9 +1,34 @@
 import Foundation
 
 /// One timed line of an LRC file.
-struct LyricLine: Equatable {
+struct LyricLine: Equatable, Codable {
     var time: Double
     var text: String
+}
+
+/// Line lookup shared by the player view and the tests.
+enum LyricsTimeline {
+    /// Index of the line under the playhead, or -1 before the first line.
+    /// A positive offset moves the lyrics later, to fix a late file.
+    static func index(lines: [LyricLine], at time: Double, offset: Double = 0) -> Int {
+        guard !lines.isEmpty else { return -1 }
+        let adjusted = time - offset
+        var low = 0
+        var high = lines.count - 1
+        var result = -1
+
+        while low <= high {
+            let middle = (low + high) / 2
+            // A short lead-in makes the line arrive with the voice.
+            if lines[middle].time <= adjusted + 0.15 {
+                result = middle
+                low = middle + 1
+            } else {
+                high = middle - 1
+            }
+        }
+        return result
+    }
 }
 
 /// Reads the LRC format used by lrclib.net: `[mm:ss.xx] text`.

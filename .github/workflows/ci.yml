@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Run tests
+        run: |
+          xcodebuild test \
+            -project NotchFlow.xcodeproj \
+            -scheme NotchFlow \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Release build
+        run: |
+          xcodebuild build \
+            -project NotchFlow.xcodeproj \
+            -scheme NotchFlow \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO

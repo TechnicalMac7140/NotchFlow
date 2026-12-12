@@ -8,6 +8,8 @@ struct NotchRootView: View {
     @ObservedObject var power: PowerAlert
     @ObservedObject var notifications: NotificationMonitor
     @ObservedObject var lyrics: LyricsService
+    @ObservedObject var timer: TimerModel
+    @ObservedObject var shelf: ShelfModel
 
     private var isLive: Bool {
         player.track != nil || volume.isVisible || power.isVisible || notifications.current != nil
@@ -19,7 +21,8 @@ struct NotchRootView: View {
             notchWidth: state.notchWidth,
             notchHeight: state.notchHeight,
             isLive: isLive,
-            hasNotification: notifications.current != nil
+            hasNotification: notifications.current != nil,
+            scale: state.islandScale
         )
     }
 
@@ -115,6 +118,8 @@ struct NotchRootView: View {
                 lyrics: lyrics,
                 volume: volume,
                 notifications: notifications,
+                timer: timer,
+                shelf: shelf,
                 topInset: state.menuBarHeight
             )
             .transition(.opacity)
@@ -147,6 +152,10 @@ private struct CompactActivity: View {
         min(26, max(18, state.notchHeight - 8))
     }
 
+    private var wing: CGFloat {
+        Theme.wingWidth * state.islandScale
+    }
+
     var body: some View {
         // A notification waits: the charge and volume alerts are shorter and
         // carry safety or immediate feedback.
@@ -171,14 +180,14 @@ private struct CompactActivity: View {
                     Image(systemName: volume.symbol)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.primary)
-                        .frame(width: Theme.wingWidth)
+                        .frame(width: wing)
 
                     Spacer(minLength: 0)
                         .frame(width: state.notchWidth)
 
                     VolumeBar(level: volume.effectiveLevel)
-                        .frame(width: Theme.wingWidth - 16)
-                        .frame(width: Theme.wingWidth)
+                        .frame(width: max(24, wing - 16))
+                        .frame(width: wing)
                 }
                 .frame(height: state.notchHeight)
             } else {
@@ -209,7 +218,7 @@ private struct CompactActivity: View {
                     cornerRadius: artSize * 0.28,
                     borderOpacity: 0.14
                 )
-                .frame(width: Theme.wingWidth)
+                .frame(width: wing)
             }
 
             Spacer(minLength: 0)
@@ -222,7 +231,7 @@ private struct CompactActivity: View {
                     barWidth: 2.5,
                     maxHeight: 14
                 )
-                .frame(width: Theme.wingWidth)
+                .frame(width: wing)
             }
         }
         .frame(height: state.notchHeight)
@@ -270,13 +279,17 @@ struct PowerAlertView: View {
         }
     }
 
+    private var wing: CGFloat {
+        Theme.wingWidth * state.islandScale
+    }
+
     var body: some View {
         if state.hasNotch {
             HStack(spacing: 0) {
                 Image(systemName: symbol)
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(tint)
-                    .frame(width: Theme.wingWidth)
+                    .frame(width: wing)
 
                 Spacer(minLength: 0)
                     .frame(width: state.notchWidth)
@@ -291,7 +304,7 @@ struct PowerAlertView: View {
                         .fixedSize()
                         .foregroundStyle(Theme.primary)
                 }
-                .frame(width: Theme.wingWidth)
+                .frame(width: wing)
             }
             .frame(height: state.notchHeight)
         } else {
@@ -370,6 +383,8 @@ private struct ExpandedPanel: View {
     @ObservedObject var lyrics: LyricsService
     @ObservedObject var volume: VolumeMonitor
     @ObservedObject var notifications: NotificationMonitor
+    @ObservedObject var timer: TimerModel
+    @ObservedObject var shelf: ShelfModel
     var topInset: CGFloat
 
     var body: some View {
@@ -385,11 +400,15 @@ private struct ExpandedPanel: View {
                         MusicPage(player: player, lyrics: lyrics, volume: volume)
                     case .calendar:
                         CalendarPage(system: system)
+                    case .timer:
+                        TimerPage(timer: timer)
+                    case .shelf:
+                        ShelfPage(shelf: shelf)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                PageDots(mode: $state.mode)
+                PageDots(mode: $state.mode, pages: state.enabledModes)
                     .padding(.top, 4)
             }
             .padding(.horizontal, 26)
@@ -503,6 +522,7 @@ struct MusicPage: View {
 
                 if !lyrics.lines.isEmpty {
                     LyricsLines(player: player, lyrics: lyrics)
+                    LyricsOffsetRow(lyrics: lyrics)
                 } else if let albumLine {
                     Text(albumLine)
                         .font(.system(size: 11))
@@ -578,10 +598,11 @@ private struct GlowArtwork: View {
 
 private struct PageDots: View {
     @Binding var mode: PanelState.Mode
+    var pages: [PanelState.Mode]
 
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(PanelState.Mode.allCases) { page in
+            ForEach(pages) { page in
                 Button {
                     withAnimation(.easeOut(duration: 0.16)) {
                         mode = page
@@ -594,18 +615,10 @@ private struct PageDots: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(help(for: page))
+                .help(page.title)
             }
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private func help(for page: PanelState.Mode) -> String {
-        switch page {
-        case .duo: return "Musique et agenda"
-        case .music: return "Musique"
-        case .calendar: return "Calendrier"
-        }
     }
 }
 
@@ -685,6 +698,63 @@ private struct LyricsLines: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(.easeOut(duration: 0.2), value: index)
         }
+    }
+}
+
+/// Small shift buttons for late or early lyric files. The step is 0.25 s.
+private struct LyricsOffsetRow: View {
+    @ObservedObject var lyrics: LyricsService
+
+    private var label: String {
+        lyrics.offset == 0 ? "0 s" : String(format: "%+.2f s", lyrics.offset)
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Paroles")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(Theme.tertiary)
+
+            Button {
+                lyrics.shift(by: -0.25)
+            } label: {
+                Image(systemName: "minus")
+                    .font(.system(size: 8, weight: .bold))
+                    .frame(width: 15, height: 15)
+                    .background(Circle().fill(Color.white.opacity(0.09)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+
+            Text(label)
+                .font(.system(size: 9, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 44)
+
+            Button {
+                lyrics.shift(by: 0.25)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 8, weight: .bold))
+                    .frame(width: 15, height: 15)
+                    .background(Circle().fill(Color.white.opacity(0.09)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+
+            if lyrics.offset != 0 {
+                Button("0") {
+                    lyrics.resetOffset()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(Theme.tertiary)
+            }
+        }
+        .foregroundStyle(Theme.secondary)
+        .padding(.top, 1)
+        .help("Décalage des paroles : positif = paroles plus tard")
     }
 }
 

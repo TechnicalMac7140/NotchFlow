@@ -1,0 +1,95 @@
+import AppKit
+import SwiftUI
+
+/// Settings window: login item, island size, screen, pages and updates.
+struct SettingsView: View {
+    @ObservedObject private var settings = SettingsStore.shared
+
+    private var scaleBinding: Binding<Double> {
+        Binding(
+            get: { settings.islandScale },
+            set: { settings.setScale($0) }
+        )
+    }
+
+    private var screenBinding: Binding<CGDirectDisplayID?> {
+        Binding(
+            get: { settings.screenID },
+            set: { settings.setScreen($0) }
+        )
+    }
+
+    private var launchBinding: Binding<Bool> {
+        Binding(
+            get: { settings.launchAtLogin },
+            set: { settings.setLaunchAtLogin($0) }
+        )
+    }
+
+    var body: some View {
+        Form {
+            Section("Général") {
+                Toggle("Lancer NotchFlow au démarrage", isOn: launchBinding)
+
+                Picker("Taille de l'île", selection: scaleBinding) {
+                    Text("Petite").tag(0.85)
+                    Text("Normale").tag(1.0)
+                    Text("Grande").tag(1.15)
+                }
+
+                Picker("Écran", selection: screenBinding) {
+                    Text("Écran principal").tag(nil as CGDirectDisplayID?)
+                    ForEach(Displays.all) { display in
+                        Text(display.name).tag(Optional(display.id))
+                    }
+                }
+
+                if let error = settings.launchError {
+                    Text(error)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.warning)
+                }
+            }
+
+            Section("Pages") {
+                ForEach(PanelState.Mode.allCases) { mode in
+                    Toggle(mode.title, isOn: Binding(
+                        get: { settings.isEnabled(mode) },
+                        set: { settings.setPage(mode, enabled: $0) }
+                    ))
+                }
+
+                Text("Glissez à deux doigts sur le panneau pour changer de page. La dernière page ne peut pas être retirée.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
+            }
+
+            Section("Mises à jour") {
+                LabeledContent("Version", value: UpdateChecker.version)
+                Button("Vérifier les mises à jour…") {
+                    UpdateChecker.shared.check()
+                }
+                Text("Le dépôt est privé : sans accès public, GitHub refuse la vérification et la page des versions s'ouvre dans le navigateur.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 460, height: 470)
+    }
+}
+
+private struct ScreenChoice: Identifiable {
+    var id: CGDirectDisplayID
+    var name: String
+}
+
+private enum Displays {
+    static var all: [ScreenChoice] {
+        NSScreen.screens.compactMap { screen in
+            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+            else { return nil }
+            return ScreenChoice(id: number.uint32Value, name: screen.localizedName)
+        }
+    }
+}

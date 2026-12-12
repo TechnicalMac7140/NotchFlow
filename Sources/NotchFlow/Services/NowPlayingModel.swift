@@ -12,6 +12,7 @@ struct NowPlayingTrack: Equatable {
     var artworkURL: String
     var updatedAt: Date
     var isFavorite: Bool = false
+    var artworkData: Data? = nil
 
     /// Playback position at the given time, clamped to the track length.
     func currentPosition(at date: Date) -> Double {
@@ -30,6 +31,10 @@ final class NowPlayingModel: ObservableObject {
 
     private var timer: Timer?
     private var loadedArtworkURL: String?
+    private var loadedArtworkData: Data?
+    private var localTrack: NowPlayingTrack?
+    private var remoteTrack: NowPlayingTrack?
+    private var remoteTask: Task<Void, Never>?
 
     init() {
         refresh()
@@ -70,8 +75,12 @@ final class NowPlayingModel: ObservableObject {
         current.updatedAt = Date()
         track = current
 
-        let appName = current.source == "Spotify" ? "Spotify" : "Music"
-        _ = runAppleScript("tell application \"\(appName)\" to set player position to \(Int(target.rounded()))")
+        if isAppleScriptSource(current.source) {
+            let appName = current.source == "Spotify" ? "Spotify" : "Music"
+            _ = runAppleScript("tell application \"\(appName)\" to set player position to \(Int(target.rounded()))")
+        } else {
+            MediaRemoteService.shared.setElapsedTime(target)
+        }
 
         Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
@@ -104,28 +113,92 @@ final class NowPlayingModel: ObservableObject {
         let spotify = read(bundleID: "com.spotify.client", script: Self.spotifyScript, source: "Spotify")
         let music = read(bundleID: "com.apple.Music", script: Self.musicScript, source: "Musique")
 
-        let chosen: NowPlayingTrack?
         if let spotify, spotify.isPlaying {
-            chosen = spotify
+            localTrack = spotify
         } else if let music, music.isPlaying {
-            chosen = music
+            localTrack = music
         } else {
-            chosen = spotify ?? music
+            localTrack = spotify ?? music
+        }
+
+        applyCombined()
+        refreshRemote()
+    }
+
+    // MARK: - System session
+
+    /// Safari, Podcasts, VLC and every other player that feeds the Now Playing
+    /// panel. The AppleScript sources win when one of them plays: they carry
+    /// the favourite state and the audio output picker.
+    private func refreshRemote() {
+        remoteTask?.cancel()
+        remoteTask = Task { [weak self] in
+            let snapshot = await MediaRemoteService.shared.snapshot()
+            guard !Task.isCancelled, let self else { return }
+
+            if let snapshot {
+                self.remoteTrack = NowPlayingTrack(
+                    title: snapshot.title,
+                    artist: snapshot.artist,
+                    album: snapshot.album,
+                    isPlaying: snapshot.isPlaying,
+                    position: snapshot.position,
+                    duration: snapshot.duration,
+                    source: snapshot.appName,
+                    artworkURL: "",
+                    updatedAt: Date(),
+                    artworkData: snapshot.artwork
+                )
+            } else {
+                self.remoteTrack = nil
+            }
+            self.applyCombined()
+        }
+    }
+
+    private func applyCombined() {
+        let chosen: NowPlayingTrack?
+
+        if let localTrack, localTrack.isPlaying {
+            chosen = localTrack
+        } else if let remoteTrack, remoteTrack.isPlaying {
+            chosen = remoteTrack
+        } else {
+            chosen = localTrack ?? remoteTrack
         }
 
         apply(chosen)
     }
 
+    // MARK: - Transport
+
     private func send(_ command: String) {
         guard let current = track else { return }
-        let appName = current.source == "Spotify" ? "Spotify" : "Music"
-        _ = runAppleScript("tell application \"\(appName)\" to \(command)")
+
+        if isAppleScriptSource(current.source) {
+            let appName = current.source == "Spotify" ? "Spotify" : "Music"
+            _ = runAppleScript("tell application \"\(appName)\" to \(command)")
+        } else {
+            let remote: MediaRemoteService.Command
+            switch command {
+            case "playpause": remote = .toggle
+            case "next track": remote = .next
+            default: remote = .previous
+            }
+            MediaRemoteService.shared.send(remote)
+        }
 
         Task {
             try? await Task.sleep(nanoseconds: 250_000_000)
             refresh()
         }
     }
+
+    private func isAppleScriptSource(_ source: String) -> Bool {
+        source == "Spotify" || source == "Musique"
+    }
+
+    // MARK: - AppleScript
 
     private func read(bundleID: String, script: String, source: String) -> NowPlayingTrack? {
         guard isRunning(bundleID) else { return nil }
@@ -174,8 +247,21 @@ final class NowPlayingModel: ObservableObject {
         )
     }
 
+    // MARK: - Artwork
+
     private func apply(_ newTrack: NowPlayingTrack?) {
         track = newTrack
+
+        if let data = newTrack?.artworkData, !data.isEmpty {
+            loadedArtworkURL = nil
+            if data != loadedArtworkData {
+                loadedArtworkData = data
+                artwork = NSImage(data: data)
+            }
+            return
+        }
+
+        loadedArtworkData = nil
 
         if let urlString = newTrack?.artworkURL, !urlString.isEmpty {
             if urlString != loadedArtworkURL {
