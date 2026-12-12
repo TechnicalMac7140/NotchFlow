@@ -1,0 +1,726 @@
+import SwiftUI
+
+struct NotchRootView: View {
+    @ObservedObject var state: PanelState
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var system: SystemModel
+    @ObservedObject var volume: VolumeMonitor
+    @ObservedObject var power: PowerAlert
+    @ObservedObject var notifications: NotificationMonitor
+    @ObservedObject var lyrics: LyricsService
+
+    private var isLive: Bool {
+        player.track != nil || volume.isVisible || power.isVisible || notifications.current != nil
+    }
+
+    private var compactSize: CGSize {
+        IslandMetrics.compactSize(
+            hasNotch: state.hasNotch,
+            notchWidth: state.notchWidth,
+            notchHeight: state.notchHeight,
+            isLive: isLive,
+            hasNotification: notifications.current != nil
+        )
+    }
+
+    private var width: CGFloat {
+        state.isExpanded ? Theme.panelWidth : compactSize.width
+    }
+
+    private var height: CGFloat {
+        state.isExpanded ? Theme.panelHeight : compactSize.height
+    }
+
+    private var cornerRadius: CGFloat {
+        IslandMetrics.cornerRadius(
+            isExpanded: state.isExpanded,
+            isLive: isLive,
+            hasNotification: notifications.current != nil
+        )
+    }
+
+    /// Charging green, or orange when the battery is low.
+    private var alertTint: Color {
+        power.kind == .low ? Theme.warning : Theme.charging
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                island
+                content
+            }
+            .frame(width: width, height: height, alignment: .top)
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: width)
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: height)
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: cornerRadius)
+        .animation(.easeOut(duration: 0.16), value: state.isExpanded)
+        .animation(.easeOut(duration: 0.18), value: state.mode)
+        .animation(.easeOut(duration: 0.18), value: volume.isVisible)
+        .animation(.easeOut(duration: 0.22), value: power.isVisible)
+    }
+
+    /// Black island, plus a soft wash of the album colours while music plays.
+    private var island: some View {
+        ZStack {
+            IslandShape(cornerRadius: cornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.075), .black],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+            // A slow wash of the cover colours on the left only: the rest stays
+            // black, so the panel still reads as one island around the notch.
+            if state.isExpanded, state.mode != .calendar, let image = player.artwork {
+                ArtworkBackdrop(image: image, cornerRadius: cornerRadius)
+            }
+
+            // Charging alert: a soft green light in the island, never on the open panel.
+            if power.isVisible, !state.isExpanded {
+                LinearGradient(
+                    colors: [alertTint.opacity(0.30), alertTint.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .mask(IslandShape(cornerRadius: cornerRadius))
+            }
+
+            IslandShape(cornerRadius: cornerRadius)
+                .stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(0.16), .white.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.5
+                )
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if state.isExpanded {
+            ExpandedPanel(
+                player: player,
+                system: system,
+                state: state,
+                lyrics: lyrics,
+                volume: volume,
+                notifications: notifications,
+                topInset: state.menuBarHeight
+            )
+            .transition(.opacity)
+        } else {
+            CompactActivity(
+                player: player,
+                volume: volume,
+                power: power,
+                notifications: notifications,
+                state: state
+            )
+            .transition(.opacity)
+        }
+    }
+}
+
+/// Compact island. With a notch: artwork, HUD or waveform sit on the wings.
+/// Without a notch: the island itself is the notch, so the content goes inside it.
+private struct CompactActivity: View {
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var volume: VolumeMonitor
+    @ObservedObject var power: PowerAlert
+    @ObservedObject var notifications: NotificationMonitor
+    @ObservedObject var state: PanelState
+
+    private var isPlaying: Bool { player.track?.isPlaying ?? false }
+    private var isLive: Bool { player.track != nil }
+
+    private var artSize: CGFloat {
+        min(26, max(18, state.notchHeight - 8))
+    }
+
+    var body: some View {
+        // A notification waits: the charge and volume alerts are shorter and
+        // carry safety or immediate feedback.
+        if power.isVisible {
+            PowerAlertView(power: power, state: state)
+        } else if volume.isVisible {
+            hud
+        } else if let notification = notifications.current {
+            NotificationAlert(item: notification, state: state)
+        } else if state.hasNotch {
+            notched
+        } else {
+            notchless
+        }
+    }
+
+    /// Alcove-style volume HUD. On a notched Mac the notch splits it in two.
+    private var hud: some View {
+        Group {
+            if state.hasNotch {
+                HStack(spacing: 0) {
+                    Image(systemName: volume.symbol)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.primary)
+                        .frame(width: Theme.wingWidth)
+
+                    Spacer(minLength: 0)
+                        .frame(width: state.notchWidth)
+
+                    VolumeBar(level: volume.effectiveLevel)
+                        .frame(width: Theme.wingWidth - 16)
+                        .frame(width: Theme.wingWidth)
+                }
+                .frame(height: state.notchHeight)
+            } else {
+                HStack(spacing: 10) {
+                    Image(systemName: volume.symbol)
+                        .font(.system(size: 12, weight: .semibold))
+
+                    VolumeBar(level: volume.effectiveLevel)
+
+                    Text("\(Int((volume.effectiveLevel * 100).rounded())) %")
+                        .font(.system(size: 10, weight: .semibold))
+                        .monospacedDigit()
+                        .frame(width: 30, alignment: .trailing)
+                }
+                .foregroundStyle(Theme.primary)
+                .padding(.horizontal, 13)
+                .frame(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
+            }
+        }
+    }
+
+    private var notched: some View {
+        HStack(spacing: 0) {
+            if isLive {
+                Artwork(
+                    player: player,
+                    size: artSize,
+                    cornerRadius: artSize * 0.28,
+                    borderOpacity: 0.14
+                )
+                .frame(width: Theme.wingWidth)
+            }
+
+            Spacer(minLength: 0)
+                .frame(width: state.notchWidth)
+
+            if isLive {
+                LiveWaveform(
+                    isPlaying: isPlaying,
+                    barCount: 4,
+                    barWidth: 2.5,
+                    maxHeight: 14
+                )
+                .frame(width: Theme.wingWidth)
+            }
+        }
+        .frame(height: state.notchHeight)
+    }
+
+    private var notchless: some View {
+        Group {
+            if isLive {
+                HStack(spacing: 10) {
+                    Artwork(player: player, size: 20, cornerRadius: 6, borderOpacity: 0.14)
+                    Spacer(minLength: 0)
+                    LiveWaveform(
+                        isPlaying: isPlaying,
+                        barCount: 4,
+                        barWidth: 2.5,
+                        maxHeight: 13
+                    )
+                }
+                .padding(.horizontal, 12)
+                .frame(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
+            } else {
+                LiveWaveform(isPlaying: false, barCount: 3, barWidth: 2, maxHeight: 8)
+                    .opacity(0.35)
+                    .frame(width: Theme.notchlessIdleWidth, height: Theme.notchlessIdleHeight)
+            }
+        }
+    }
+}
+
+/// Alcove-style charging alert: green bolt, battery gauge and the level.
+/// On a notched Mac the notch splits it: bolt on the left wing, level on the right.
+struct PowerAlertView: View {
+    @ObservedObject var power: PowerAlert
+    @ObservedObject var state: PanelState
+
+    private var tint: Color {
+        power.kind == .low ? Theme.warning : Theme.charging
+    }
+
+    private var symbol: String {
+        switch power.kind {
+        case .low: return "battery.25percent"
+        case .full: return "battery.100percent"
+        default: return "bolt.fill"
+        }
+    }
+
+    var body: some View {
+        if state.hasNotch {
+            HStack(spacing: 0) {
+                Image(systemName: symbol)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: Theme.wingWidth)
+
+                Spacer(minLength: 0)
+                    .frame(width: state.notchWidth)
+
+                // Small enough that "100 %" still clears the notch: 57 pt in a 68 pt wing.
+                HStack(spacing: 4) {
+                    BatteryGauge(level: power.level, width: 22, height: 12, tint: tint)
+                    Text("\(power.level) %")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundStyle(Theme.primary)
+                }
+                .frame(width: Theme.wingWidth)
+            }
+            .frame(height: state.notchHeight)
+        } else {
+            HStack(spacing: 9) {
+                Image(systemName: symbol)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(tint)
+
+                BatteryGauge(level: power.level, width: 32, height: 14, tint: tint)
+
+                Text("\(power.level) %")
+                    .font(.system(size: 11, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.primary)
+            }
+            .padding(.horizontal, 14)
+            .frame(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
+        }
+    }
+}
+
+struct BatteryGauge: View {
+    var level: Int
+    var width: CGFloat = 32
+    var height: CGFloat = 14
+    var tint: Color = Theme.charging
+
+    private var fraction: CGFloat {
+        min(max(CGFloat(level) / 100, 0), 1)
+    }
+
+    var body: some View {
+        HStack(spacing: 1.5) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: height * 0.28, style: .continuous)
+                    .stroke(Color.white.opacity(0.32), lineWidth: 1.2)
+                    .frame(width: width, height: height)
+
+                RoundedRectangle(cornerRadius: height * 0.18, style: .continuous)
+                    .fill(tint)
+                    .frame(width: max(2, (width - 4) * fraction), height: height - 4)
+                    .padding(.leading, 2)
+            }
+            .frame(width: width, height: height)
+
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Color.white.opacity(0.32))
+                .frame(width: 2, height: height * 0.38)
+        }
+    }
+}
+
+struct VolumeBar: View {
+    var level: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.2))
+
+                Capsule()
+                    .fill(Color.white.opacity(0.92))
+                    .frame(width: max(2, proxy.size.width * min(max(level, 0), 1)))
+            }
+        }
+        .frame(height: 4)
+    }
+}
+
+/// Open panel, with Alcove-style pages: swipe or click the dots to change page.
+private struct ExpandedPanel: View {
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var system: SystemModel
+    @ObservedObject var state: PanelState
+    @ObservedObject var lyrics: LyricsService
+    @ObservedObject var volume: VolumeMonitor
+    @ObservedObject var notifications: NotificationMonitor
+    var topInset: CGFloat
+
+    var body: some View {
+        // A notification must not vanish because the panel happens to be open:
+        // it drops in as a banner over the bottom of the panel.
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                Group {
+                    switch state.mode {
+                    case .duo:
+                        DuoPage(player: player, system: system)
+                    case .music:
+                        MusicPage(player: player, lyrics: lyrics, volume: volume)
+                    case .calendar:
+                        CalendarPage(system: system)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                PageDots(mode: $state.mode)
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 26)
+            .padding(.top, topInset + 8)
+            .padding(.bottom, 8)
+
+            if let item = notifications.current {
+                PanelNotification(item: item)
+                    .id(item.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: notifications.current)
+    }
+}
+
+/// Alcove-style banner for an open panel: bell, title and body, at the bottom
+/// so the page keeps its controls.
+private struct PanelNotification: View {
+    var item: IslandNotification
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.primary)
+                .frame(width: 15)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.primary)
+                    .lineLimit(1)
+
+                if !item.body.isEmpty {
+                    Text(item.body)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(width: 430, height: 32)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.black.opacity(0.94))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
+                )
+                .shadow(color: .black.opacity(0.55), radius: 8, y: 3)
+        )
+    }
+}
+
+struct DuoPage: View {
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var system: SystemModel
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 22) {
+            PlayerCard(player: player)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Rectangle()
+                .fill(Theme.bar)
+                .frame(width: 1, height: 96)
+
+            InfoColumn(system: system)
+                .frame(width: 188, alignment: .leading)
+        }
+    }
+}
+
+/// Canapé-like page: big glowing artwork, big title, round controls.
+struct MusicPage: View {
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var lyrics: LyricsService
+    @ObservedObject var volume: VolumeMonitor
+
+    private var subtitle: String {
+        guard let track = player.track else { return "Ouvre Spotify ou Musique" }
+        return track.artist.isEmpty ? track.album : track.artist
+    }
+
+    private var albumLine: String? {
+        guard let track = player.track else { return nil }
+        let album = track.album.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !album.isEmpty, album != subtitle else { return nil }
+        return album
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 24) {
+            GlowArtwork(player: player, size: 132)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(player.track?.title ?? "Aucune lecture")
+                    .font(.system(size: 22, weight: .bold))
+                    .tracking(-0.5)
+                    .foregroundStyle(Theme.primary)
+                    .lineLimit(2)
+
+                Text(subtitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+
+                if !lyrics.lines.isEmpty {
+                    LyricsLines(player: player, lyrics: lyrics)
+                } else if let albumLine {
+                    Text(albumLine)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.tertiary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                TransportLine(player: player)
+
+                HStack(spacing: 14) {
+                    Controls(player: player)
+
+                    Spacer(minLength: 0)
+
+                    OutputPicker(volume: volume)
+
+                    LiveWaveform(
+                        isPlaying: player.track?.isPlaying ?? false,
+                        barCount: 9,
+                        barWidth: 2.5,
+                        maxHeight: 18
+                    )
+                    .opacity(player.track == nil ? 0 : 1)
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+}
+
+/// Album art with a blurred copy behind it: the colour glow of Canapé.
+private struct GlowArtwork: View {
+    @ObservedObject var player: NowPlayingModel
+    var size: CGFloat
+
+    private var isPlaying: Bool { player.track?.isPlaying ?? false }
+
+    /// Canapé-style breathing: the cover moves a little while the music plays.
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.1, paused: !isPlaying)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            let scale = isPlaying ? 1 + 0.012 * (0.5 + 0.5 * sin(time * 0.8)) : 1
+
+            artwork.scaleEffect(scale)
+        }
+    }
+
+    private var artwork: some View {
+        ZStack {
+            if let image = player.artwork {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .blur(radius: 22)
+                    .opacity(0.55)
+                    .scaleEffect(1.02)
+            }
+
+            Artwork(
+                player: player,
+                size: size,
+                cornerRadius: size * 0.2,
+                borderOpacity: 0.12,
+                showsShadow: true
+            )
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+private struct PageDots: View {
+    @Binding var mode: PanelState.Mode
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(PanelState.Mode.allCases) { page in
+                Button {
+                    withAnimation(.easeOut(duration: 0.16)) {
+                        mode = page
+                    }
+                } label: {
+                    Circle()
+                        .fill(Color.white.opacity(page == mode ? 0.85 : 0.22))
+                        .frame(width: 5, height: 5)
+                        .padding(4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(help(for: page))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func help(for page: PanelState.Mode) -> String {
+        switch page {
+        case .duo: return "Musique et agenda"
+        case .music: return "Musique"
+        case .calendar: return "Calendrier"
+        }
+    }
+}
+
+/// Alcove-style instant notification. The island grows down for 5 s, so title
+/// and body sit under the notch instead of on the narrow wings.
+struct NotificationAlert: View {
+    var item: IslandNotification
+    @ObservedObject var state: PanelState
+
+    var body: some View {
+        if state.hasNotch {
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: state.notchHeight)
+                row
+                    .padding(.horizontal, 18)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            row
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.primary)
+                .frame(width: 16)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(Theme.primary)
+                    .lineLimit(1)
+
+                if !item.body.isEmpty {
+                    Text(item.body)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// Current lyric line and the next one, timed with the playhead.
+private struct LyricsLines: View {
+    @ObservedObject var player: NowPlayingModel
+    @ObservedObject var lyrics: LyricsService
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.4)) { context in
+            let position = player.track?.currentPosition(at: context.date) ?? 0
+            let index = lyrics.index(at: position)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lyrics.text(at: index) ?? "♪")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.primary.opacity(0.92))
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+
+                Text(lyrics.text(at: index + 1) ?? " ")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.tertiary)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+            }
+            .frame(height: 30, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.easeOut(duration: 0.2), value: index)
+        }
+    }
+}
+
+/// Canapé-style output switch: AirPods, screen, interface, without leaving
+/// the panel.
+private struct OutputPicker: View {
+    @ObservedObject var volume: VolumeMonitor
+
+    var body: some View {
+        Menu {
+            if volume.outputs.isEmpty {
+                Text("Aucune sortie")
+            } else {
+                ForEach(volume.outputs) { output in
+                    Button {
+                        volume.selectOutput(output.id)
+                    } label: {
+                        if output.id == volume.currentOutput {
+                            Label(output.name, systemImage: "checkmark")
+                        } else {
+                            Text(output.name)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "airplayaudio")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onAppear { volume.refreshOutputs() }
+        .help("Sortie audio")
+    }
+}

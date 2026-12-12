@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>fr</string>
+    <key>CFBundleExecutable</key>
+    <string>NotchFlow</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.notchflow.app</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>NotchFlow</string>
+    <key>CFBundleDisplayName</key>
+    <string>NotchFlow</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>NotchFlow contrôle Spotify et Musique pour afficher et piloter la lecture en cours.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>NotchFlow affiche votre prochain rendez-vous dans l'encoche.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>NotchFlow affiche votre prochain rendez-vous dans l'encoche.</string>
+</dict>
+</plist>
