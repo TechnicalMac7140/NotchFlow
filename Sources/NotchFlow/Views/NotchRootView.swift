@@ -12,7 +12,8 @@ struct NotchRootView: View {
     @ObservedObject var shelf: ShelfModel
 
     private var isLive: Bool {
-        player.track != nil || volume.isVisible || power.isVisible || notifications.current != nil
+        player.track != nil || volume.isVisible || power.isVisible
+            || notifications.current != nil || timer.alertVisible
     }
 
     private var compactSize: CGSize {
@@ -129,6 +130,7 @@ struct NotchRootView: View {
                 volume: volume,
                 power: power,
                 notifications: notifications,
+                timer: timer,
                 state: state
             )
             .transition(.opacity)
@@ -143,6 +145,7 @@ private struct CompactActivity: View {
     @ObservedObject var volume: VolumeMonitor
     @ObservedObject var power: PowerAlert
     @ObservedObject var notifications: NotificationMonitor
+    @ObservedObject var timer: TimerModel
     @ObservedObject var state: PanelState
 
     private var isPlaying: Bool { player.track?.isPlaying ?? false }
@@ -165,6 +168,8 @@ private struct CompactActivity: View {
             hud
         } else if let notification = notifications.current {
             NotificationAlert(item: notification, state: state)
+        } else if timer.alertVisible {
+            TimerDoneView(state: state)
         } else if state.hasNotch {
             notched
         } else {
@@ -326,6 +331,52 @@ struct PowerAlertView: View {
     }
 }
 
+/// Short alert when the countdown ends: clock on one wing, "Terminé" on the other.
+struct TimerDoneView: View {
+    @ObservedObject var state: PanelState
+
+    private var wing: CGFloat {
+        Theme.wingWidth * state.islandScale
+    }
+
+    var body: some View {
+        if state.hasNotch {
+            HStack(spacing: 0) {
+                Image(systemName: "timer")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.charging)
+                    .frame(width: wing)
+
+                Spacer(minLength: 0)
+                    .frame(width: state.notchWidth)
+
+                Text("Terminé")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(Theme.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: wing)
+            }
+            .frame(height: state.notchHeight)
+        } else {
+            HStack(spacing: 8) {
+                Image(systemName: "timer")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.charging)
+
+                Text("Minuteur terminé")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.primary)
+            }
+            .padding(.horizontal, 14)
+            .frame(
+                width: Theme.notchlessLiveWidth * state.islandScale,
+                height: Theme.notchlessLiveHeight * state.islandScale
+            )
+        }
+    }
+}
+
 struct BatteryGauge: View {
     var level: Int
     var width: CGFloat = 32
@@ -408,8 +459,15 @@ private struct ExpandedPanel: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                PageDots(mode: $state.mode, pages: state.enabledModes)
-                    .padding(.top, 4)
+                ZStack {
+                    PageDots(mode: $state.mode, pages: state.enabledModes)
+
+                    HStack {
+                        Spacer(minLength: 0)
+                        SettingsButton()
+                    }
+                }
+                .padding(.top, 4)
             }
             .padding(.horizontal, 26)
             .padding(.top, topInset + 8)
@@ -593,6 +651,24 @@ private struct GlowArtwork: View {
             )
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Gear at the right end of the dots row: the settings window is always one
+/// click away, even when the menu bar item is hidden by the notch.
+private struct SettingsButton: View {
+    var body: some View {
+        Button {
+            SettingsWindow.show()
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Theme.tertiary)
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Réglages…")
     }
 }
 

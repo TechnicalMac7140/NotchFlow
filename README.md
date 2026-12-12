@@ -10,7 +10,7 @@ La version 2.0 est une **bêta**, marquée « Pre-release » sur GitHub.
 
 ## Télécharger
 
-Téléchargez `NotchFlow-2.0.dmg` dans la [dernière version](https://github.com/TechnicalMac7140/NotchFlow/releases/latest), ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases) (la 2.0 est une bêta), ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
@@ -103,7 +103,7 @@ Relancez ensuite NotchFlow et acceptez la nouvelle demande.
 
 ## Réglages
 
-Menu de l'icône → **Réglages…** (ou Cmd+,).
+Menu de l'icône → **Réglages…** (ou Cmd+,), ou l'engrenage en bas à droite du panneau ouvert.
 
 - **Lancer au démarrage** : NotchFlow démarre avec la session.
 - **Taille de l'île** : petite, normale ou grande.

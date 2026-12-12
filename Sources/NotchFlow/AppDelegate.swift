@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var pinItem: NSMenuItem?
     private var notificationsItem: NSMenuItem?
-    private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Cmd+U loads the tests inside this app: no island and no permissions then.
@@ -93,30 +92,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openSettings() {
-        showSettings()
+        SettingsWindow.show()
     }
 
     @objc private func checkUpdates() {
         UpdateChecker.shared.check()
-    }
-
-    private func showSettings() {
-        if settingsWindow == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 460, height: 470),
-                styleMask: [.titled, .closable],
-                backing: .buffered,
-                defer: false
-            )
-            window.title = "Réglages NotchFlow"
-            window.contentView = NSHostingView(rootView: SettingsView())
-            window.isReleasedWhenClosed = false
-            window.center()
-            settingsWindow = window
-        }
-
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func quit() {

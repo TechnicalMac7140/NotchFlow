@@ -164,7 +164,9 @@ final class NowPlayingModel: ObservableObject {
         } else if let remoteTrack, remoteTrack.isPlaying {
             chosen = remoteTrack
         } else {
-            chosen = localTrack ?? remoteTrack
+            // A paused system session goes stale: keep only the AppleScript
+            // track, which carries a real paused state.
+            chosen = localTrack
         }
 
         apply(chosen)

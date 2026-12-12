@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -10,9 +11,12 @@ final class TimerModel: ObservableObject {
     @Published private(set) var remaining: TimeInterval
     @Published private(set) var isRunning = false
     @Published private(set) var finished = false
+    /// True for a few seconds when the countdown ends: the island shows it.
+    @Published private(set) var alertVisible = false
 
     private var timer: Timer?
     private var endDate: Date?
+    private var alertTask: Task<Void, Never>?
 
     init(minutes: Int = 5) {
         let duration = TimeInterval(minutes * 60)
@@ -39,6 +43,8 @@ final class TimerModel: ObservableObject {
         guard remaining > 0 else { return }
 
         finished = false
+        alertVisible = false
+        alertTask?.cancel()
         isRunning = true
         endDate = Date().addingTimeInterval(remaining)
         startTicker()
@@ -83,8 +89,22 @@ final class TimerModel: ObservableObject {
             remaining = 0
             finished = true
             pause()
+            alertFinished()
         } else {
             remaining = left
+        }
+    }
+
+    /// Alert on the island for a few seconds, plus a short system sound.
+    private func alertFinished() {
+        alertVisible = true
+        NSSound(named: "Glass")?.play()
+
+        alertTask?.cancel()
+        alertTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.alertVisible = false
         }
     }
 }

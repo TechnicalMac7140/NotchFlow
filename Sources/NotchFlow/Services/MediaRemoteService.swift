@@ -47,8 +47,6 @@ final class MediaRemoteService {
         setElapsed = symbol("MRMediaRemoteSetElapsedTime", as: SetElapsed.self)
     }
 
-    var isAvailable: Bool { getInfo != nil }
-
     func snapshot() async -> MediaRemoteSnapshot? {
         guard let getInfo else { return nil }
 

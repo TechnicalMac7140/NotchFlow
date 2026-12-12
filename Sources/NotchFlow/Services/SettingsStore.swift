@@ -32,11 +32,7 @@ final class SettingsStore: ObservableObject {
 
         screenID = (defaults.object(forKey: Keys.screen) as? NSNumber)?.uint32Value
 
-        if #available(macOS 13.0, *) {
-            launchAtLogin = SMAppService.mainApp.status == .enabled
-        } else {
-            launchAtLogin = false
-        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     /// Pages in the dots row, always in the panel order.
@@ -74,11 +70,6 @@ final class SettingsStore: ObservableObject {
 
     /// Login item through the system service: no helper app, no launch agent.
     func setLaunchAtLogin(_ enabled: Bool) {
-        guard #available(macOS 13.0, *) else {
-            launchError = "macOS 14 ou plus récent est nécessaire."
-            return
-        }
-
         do {
             if enabled {
                 try SMAppService.mainApp.register()

@@ -42,7 +42,15 @@ final class UpdateChecker: ObservableObject {
                 alert.runModal()
             } else {
                 // Private repository or no network.
-                openReleases()
+                let alert = NSAlert()
+                alert.messageText = "Vérification impossible"
+                alert.informativeText = "Le dépôt est privé : GitHub refuse la lecture sans compte. La page des versions va s'ouvrir dans le navigateur."
+                alert.addButton(withTitle: "Ouvrir la page")
+                alert.addButton(withTitle: "Annuler")
+                NSApp.activate(ignoringOtherApps: true)
+                if alert.runModal() == .alertFirstButtonReturn {
+                    openReleases()
+                }
             }
         }
     }

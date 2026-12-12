@@ -34,7 +34,8 @@ final class NotchPanelController {
     private static let windowHeight = Theme.panelHeight + 12
 
     private var isLive: Bool {
-        player.track != nil || volume.isVisible || power.isVisible || notifications.current != nil
+        player.track != nil || volume.isVisible || power.isVisible
+            || notifications.current != nil || countdown.alertVisible
     }
 
     init() {
@@ -102,6 +103,15 @@ final class NotchPanelController {
             .store(in: &subscriptions)
 
         settings.$screenID
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.positionPanel()
+                }
+            }
+            .store(in: &subscriptions)
+
+        countdown.$alertVisible
+            .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.positionPanel()
