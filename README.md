@@ -6,6 +6,16 @@ Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, e
 
 Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
+## Télécharger
+
+Téléchargez `NotchFlow-1.0.dmg` dans la [dernière version](https://github.com/TechnicalMac7140/NotchFlow/releases/latest), ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+
+L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NotchFlow.app
+```
+
 ## Ce que fait l'app
 
 ### L'île fermée
@@ -31,7 +41,7 @@ Le panneau se ferme seul quand la souris le quitte.
 
 - macOS 14 (Sonoma) ou plus récent.
 - Un écran avec ou sans encoche. Sans encoche, l'app dessine une petite forme noire au centre du haut de l'écran.
-- Xcode 15 ou plus récent. Les outils en ligne de commande seuls ne suffisent pas : les macros SwiftUI viennent d'Xcode.
+- Xcode 15 ou plus récent, pour construire l'app. L'app téléchargée n'en a pas besoin. Les outils en ligne de commande seuls ne suffisent pas : les macros SwiftUI viennent d'Xcode.
 
 ## Construire et lancer
 
@@ -152,17 +162,6 @@ Tests/NotchFlowTests/         vérifications batterie et paroles
 - Le HUD de volume dépend du périphérique de sortie : certains écrans et cartes USB n'exposent pas de volume réglable.
 - Avec un écran externe, le volume passe souvent par l'écran lui-même : le HUD peut alors ne rien afficher.
 
-## Mettre le projet sur GitHub
+## Dépôt
 
-Décompressez l'archive, ouvrez un Terminal dans le dossier, puis :
-
-```bash
-git init
-git add .
-git commit -m "NotchFlow 1.0"
-git branch -M main
-git remote add origin git@github.com:VOTRE_COMPTE/NotchFlow.git
-git push -u origin main
-```
-
-Créez d'abord le dépôt vide `NotchFlow` sur github.com. Remplacez `VOTRE_COMPTE` par votre nom d'utilisateur. Sans clé SSH, utilisez l'adresse HTTPS du dépôt à la place de la ligne `git remote`.
+Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt privé).
