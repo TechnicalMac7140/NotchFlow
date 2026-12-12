@@ -1,0 +1,8 @@
+.build/
+*.app
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.cloud-attachments/
+*.zip
