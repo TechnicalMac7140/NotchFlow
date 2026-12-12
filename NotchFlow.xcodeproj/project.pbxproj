@@ -26,6 +26,7 @@
 		A30000000000000000000017 /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LyricsParser.swift */; };
 		A30000000000000000000018 /* LyricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* LyricsService.swift */; };
 		A30000000000000000000019 /* ArtworkBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* ArtworkBackdrop.swift */; };
+		A30000000000000000000020 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* AppIcon.icns */; };
 		B30000000000000000000001 /* PowerAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* PowerAlertTests.swift */; };
 		B30000000000000000000002 /* LyricsParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* LyricsParserTests.swift */; };
 /* End PBXBuildFile section */
@@ -65,6 +66,7 @@
 		A20000000000000000000021 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsParser.swift; sourceTree = "<group>"; };
 		A20000000000000000000022 /* LyricsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsService.swift; sourceTree = "<group>"; };
 		A20000000000000000000023 /* ArtworkBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkBackdrop.swift; sourceTree = "<group>"; };
+		A20000000000000000000024 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		B10000000000000000000011 /* NotchFlowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NotchFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000001 /* PowerAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerAlertTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* LyricsParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsParserTests.swift; sourceTree = "<group>"; };
@@ -165,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000013 /* Info.plist */,
+				A20000000000000000000024 /* AppIcon.icns */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -268,6 +271,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A30000000000000000000020 /* AppIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

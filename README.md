@@ -138,6 +138,7 @@ Sources/NotchFlow/
     LyricsParser.swift        lecture du format LRC
     LyricsService.swift       paroles synchronisées (lrclib.net)
 Resources/Info.plist          bundle de l'app
+Resources/AppIcon.icns        icône de l'app
 Scripts/build-app.sh          compilation + bundle .app
 Tests/NotchFlowTests/         vérifications batterie et paroles
 ```
