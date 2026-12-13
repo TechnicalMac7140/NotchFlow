@@ -1,8 +1,9 @@
 import AppKit
 
-/// Looks for a newer release on GitHub. The repository is public, so the
-/// releases API answers without a token. The check runs at launch at most once
-/// a day, and on demand from the menu or the settings window.
+/// Looks for a newer release on GitHub. The repository is private for now, so
+/// GitHub refuses anonymous reads: the check works once the repository turns
+/// public. The check runs at launch at most once a day, and on demand from the
+/// menu or the settings window.
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
@@ -107,7 +108,7 @@ final class UpdateChecker: ObservableObject {
     private func showUnavailable() {
         let alert = NSAlert()
         alert.messageText = "Vérification impossible"
-        alert.informativeText = "GitHub n'a pas répondu. Vérifiez la connexion, ou ouvrez la page des versions dans le navigateur."
+        alert.informativeText = "GitHub n'a pas répondu. Le dépôt est privé pour l'instant : la vérification demande un compte. Ouvrez la page des versions dans le navigateur."
         alert.addButton(withTitle: "Ouvrir la page")
         alert.addButton(withTitle: "Annuler")
         NSApp.activate(ignoringOtherApps: true)

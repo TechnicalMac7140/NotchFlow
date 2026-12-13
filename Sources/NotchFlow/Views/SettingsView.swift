@@ -69,7 +69,7 @@ struct SettingsView: View {
                 Button("Vérifier les mises à jour…") {
                     UpdateChecker.shared.check()
                 }
-                Text("NotchFlow vérifie au lancement, au plus une fois par jour. Si une version plus récente existe, une alerte ouvre la page des versions. L'app ne s'installe pas seule.")
+                Text("NotchFlow vérifie au lancement, au plus une fois par jour. Le dépôt est privé pour l'instant : GitHub refuse la lecture, donc ouvrez la page des versions à la main. L'app ne s'installe pas seule.")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiary)
             }
