@@ -10,7 +10,7 @@ La version 2.0 est disponible.
 
 ## Télécharger
 
-Le dépôt est privé : connectez-vous à GitHub, puis téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
@@ -109,7 +109,7 @@ Menu de l'icône → **Réglages…** (ou Cmd+,), ou l'engrenage en bas à droit
 - **Taille de l'île** : petite, normale ou grande.
 - **Écran** : l'écran qui porte l'île, utile avec un écran externe.
 - **Pages** : activez ou masquez chaque page. La dernière page ne peut pas être retirée.
-- **Mises à jour** : vérifie la dernière version sur GitHub, au lancement (une fois par jour) ou à la demande. Tant que le dépôt est privé, GitHub refuse la vérification.
+- **Mises à jour** : vérifie la dernière version sur GitHub, au lancement (une fois par jour) ou à la demande. La vérification lit la page publique des versions.
 
 ## Lecteurs
 
@@ -196,7 +196,7 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 - Les paroles viennent de lrclib.net : elles peuvent manquer ou être décalées. Sans réseau, le titre et l'album restent affichés.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
 - La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS. L'app se rabat alors sur Spotify et Musique.
-- Les mises à jour : au lancement, au plus une fois par jour, NotchFlow lit la liste des versions sur GitHub. Le dépôt est privé pour l'instant : GitHub refuse la lecture sans compte, donc la vérification échoue en silence et le bouton des Réglages propose d'ouvrir la page des versions. Elle marchera quand le dépôt passera en public. L'app n'installe pas la mise à jour elle-même ; les bêta (Pre-release) comptent aussi.
+- Les mises à jour : au lancement, au plus une fois par jour, NotchFlow lit la liste des versions sur GitHub. L'app n'installe pas la mise à jour elle-même ; les bêta (Pre-release) comptent aussi.
 - Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
 - Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
 - Pas de HUD de luminosité.
@@ -205,6 +205,6 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 
 ## Dépôt
 
-Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt privé). Il faudra le passer en public pour que la vérification des mises à jour marche sans compte.
+Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt public).
 
 Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases

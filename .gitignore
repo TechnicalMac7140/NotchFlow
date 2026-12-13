@@ -7,3 +7,12 @@ DerivedData/
 .cloud-attachments/
 *.zip
 *.dmg
+
+# Secrets et données locales
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.cer
+*.mobileprovision
