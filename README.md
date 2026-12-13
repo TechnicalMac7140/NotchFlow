@@ -213,3 +213,7 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur,
 Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt public).
 
 Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases
+
+## Contact
+
+Pour me contacter, écrivez à **Tecnicalmac.github.911@outlook.com**.
