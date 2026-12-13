@@ -16,6 +16,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.show()
         panelController = controller
         installStatusItem()
+
+        // Once a day, and silent when the app is up to date.
+        UpdateChecker.shared.startAutomaticChecks()
     }
 
     private func installStatusItem() {

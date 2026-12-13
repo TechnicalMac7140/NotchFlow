@@ -109,7 +109,7 @@ Menu de l'icône → **Réglages…** (ou Cmd+,), ou l'engrenage en bas à droit
 - **Taille de l'île** : petite, normale ou grande.
 - **Écran** : l'écran qui porte l'île, utile avec un écran externe.
 - **Pages** : activez ou masquez chaque page. La dernière page ne peut pas être retirée.
-- **Mises à jour** : vérifie la dernière version sur GitHub.
+- **Mises à jour** : vérifie la dernière version sur GitHub, au lancement (une fois par jour) ou à la demande.
 
 ## Lecteurs
 
@@ -196,7 +196,7 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 - Les paroles viennent de lrclib.net : elles peuvent manquer ou être décalées. Sans réseau, le titre et l'album restent affichés.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
 - La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS. L'app se rabat alors sur Spotify et Musique.
-- Les mises à jour : « Vérifier les mises à jour » lit la liste publique des versions sur GitHub et prévient quand une version plus récente est sortie. L'app n'installe pas la mise à jour elle-même : elle ouvre la page des versions. Les versions bêta (Pre-release) sont proposées aussi.
+- Les mises à jour : au lancement, au plus une fois par jour, NotchFlow lit la liste publique des versions sur GitHub. Une version plus récente ouvre une alerte vers la page des versions ; rien ne s'affiche quand l'app est à jour. L'app n'installe pas la mise à jour elle-même. Les bêta (Pre-release) comptent aussi.
 - Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
 - Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
 - Pas de HUD de luminosité.
