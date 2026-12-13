@@ -196,7 +196,7 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 - Les paroles viennent de lrclib.net : elles peuvent manquer ou être décalées. Sans réseau, le titre et l'album restent affichés.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
 - La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS. L'app se rabat alors sur Spotify et Musique.
-- Les mises à jour : le dépôt est privé, donc GitHub refuse la vérification anonyme. « Vérifier les mises à jour » ouvre alors la page des versions. Une mise à jour automatique (Sparkle) demande un flux public.
+- Les mises à jour : « Vérifier les mises à jour » lit la liste publique des versions sur GitHub et prévient quand une version plus récente est sortie. L'app n'installe pas la mise à jour elle-même : elle ouvre la page des versions. Les versions bêta (Pre-release) sont proposées aussi.
 - Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
 - Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
 - Pas de HUD de luminosité.
@@ -205,6 +205,6 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 
 ## Dépôt
 
-Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt privé).
+Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt public).
 
 Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases

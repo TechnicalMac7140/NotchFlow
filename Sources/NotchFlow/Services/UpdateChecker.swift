@@ -1,8 +1,8 @@
 import AppKit
 
-/// Looks for a newer release on GitHub. The repository is private, so GitHub
-/// refuses anonymous reads: when the API cannot answer, the releases page opens
-/// in the browser instead.
+/// Looks for a newer release on GitHub. The repository is public, so the
+/// releases API answers without a token. When GitHub cannot answer (no network),
+/// the releases page opens in the browser instead.
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
@@ -25,7 +25,7 @@ final class UpdateChecker: ObservableObject {
 
             if let latest, latest.tag != "v\(current)" {
                 let alert = NSAlert()
-                alert.messageText = "NotchFlow \(latest.name) est disponible"
+                alert.messageText = "La version \(latest.name) est disponible"
                 alert.informativeText = "Vous utilisez la version \(current). La nouvelle version est sur GitHub."
                 alert.addButton(withTitle: "Ouvrir la page des versions")
                 alert.addButton(withTitle: "Plus tard")
@@ -41,10 +41,10 @@ final class UpdateChecker: ObservableObject {
                 NSApp.activate(ignoringOtherApps: true)
                 alert.runModal()
             } else {
-                // Private repository or no network.
+                // No network, or GitHub did not answer.
                 let alert = NSAlert()
                 alert.messageText = "Vérification impossible"
-                alert.informativeText = "Le dépôt est privé : GitHub refuse la lecture sans compte. La page des versions va s'ouvrir dans le navigateur."
+                alert.informativeText = "GitHub n'a pas répondu. Vérifiez la connexion, ou ouvrez la page des versions dans le navigateur."
                 alert.addButton(withTitle: "Ouvrir la page")
                 alert.addButton(withTitle: "Annuler")
                 NSApp.activate(ignoringOtherApps: true)
