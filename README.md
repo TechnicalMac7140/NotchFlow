@@ -8,6 +8,12 @@ Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
 La version 3.0 est une **pré-version** : elle ajoute l'île par écran (expérimental), un décalage des paroles gardé par morceau et une recherche de paroles plus fiable pour Apple Music et Spotify. La 2.0 reste la version stable.
 
+## Contact
+
+Pour me contacter, écrivez à **Technicalmac.Github.911@outlook.com**.
+
+Écrivez-moi pour demander une fonctionnalité ou pour signaler un bug.
+
 ## Télécharger
 
 Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases) : c'est la version stable. La 3.0 est une pré-version, marquée « Pre-release » sur la même page (`NotchFlow-3.0.dmg`). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
@@ -213,7 +219,3 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur,
 Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchFlow (dépôt public).
 
 Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases
-
-## Contact
-
-Pour me contacter, écrivez à **Technicalmac.Github.911@outlook.com**.
