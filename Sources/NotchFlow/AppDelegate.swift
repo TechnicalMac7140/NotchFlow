@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
 
         let version = NSMenuItem(
-            title: "NotchFlow \(UpdateChecker.version) bêta",
+            title: "NotchFlow \(UpdateChecker.version)",
             action: nil,
             keyEquivalent: ""
         )

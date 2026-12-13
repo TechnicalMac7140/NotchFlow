@@ -6,11 +6,11 @@ Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, e
 
 Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
-La version 2.0 est une **bêta**, marquée « Pre-release » sur GitHub.
+La version 2.0 est disponible.
 
 ## Télécharger
 
-Le dépôt est privé : connectez-vous à GitHub, puis téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases) (la 2.0 est une bêta). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Le dépôt est privé : connectez-vous à GitHub, puis téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
