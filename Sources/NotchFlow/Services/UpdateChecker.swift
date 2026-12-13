@@ -29,6 +29,9 @@ final class UpdateChecker: ObservableObject {
     func check(silent: Bool = false) {
         guard !isChecking else { return }
         isChecking = true
+        // Record the attempt, not only the success: a private repository or no
+        // network must not start a new request at every launch.
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastCheckKey)
 
         Task {
             defer { isChecking = false }
@@ -37,8 +40,6 @@ final class UpdateChecker: ObservableObject {
                 if !silent { showUnavailable() }
                 return
             }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastCheckKey)
-
             if Self.isNewer(latest.tag, than: Self.version) {
                 showUpdate(latest)
             } else if !silent {
