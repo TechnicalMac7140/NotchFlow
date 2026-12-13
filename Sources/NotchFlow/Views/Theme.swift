@@ -17,11 +17,13 @@ enum Theme {
     static let notificationExtraHeight: CGFloat = 44
     static let notificationCornerRadius: CGFloat = 20
 
-    /// Screens without a notch: small tab at rest, wider tab with music.
+    /// Screens without a notch: a floating pill at rest, a wider one with music.
     static let notchlessIdleWidth: CGFloat = 112
     static let notchlessIdleHeight: CGFloat = 20
     static let notchlessLiveWidth: CGFloat = 178
     static let notchlessLiveHeight: CGFloat = 30
+    /// Space between the top edge and the floating pill on an external screen.
+    static let pillTopGap: CGFloat = 8
 
     static let primary = Color.white
     static let secondary = Color.white.opacity(0.62)

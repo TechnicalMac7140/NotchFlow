@@ -33,7 +33,6 @@ final class NotificationMonitor: ObservableObject {
     /// AX calls can wait on another process: keep them off the main thread.
     private let scanQueue = DispatchQueue(label: "com.notchflow.notifications.ax", qos: .utility)
 
-    private static let promptKey = "NotchFlowAskedForAccessibility"
     private static let visibleSeconds: Double = 5
     private static let repeatWindow: TimeInterval = 30
 
@@ -46,10 +45,9 @@ final class NotificationMonitor: ObservableObject {
         guard !started else { return }
         started = true
 
+        // No prompt here: the welcome window asks, with a button. A system
+        // alert at launch would hide the welcome and surprise the user.
         isAuthorized = AXIsProcessTrusted()
-        if !isAuthorized {
-            askOnce()
-        }
 
         let timer = Timer(timeInterval: 0.8, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -83,13 +81,6 @@ final class NotificationMonitor: ObservableObject {
             seen.removeAll()
             seeded = false
         }
-    }
-
-    private func askOnce() {
-        guard Bundle.main.bundleIdentifier != nil else { return }
-        guard !UserDefaults.standard.bool(forKey: Self.promptKey) else { return }
-        UserDefaults.standard.set(true, forKey: Self.promptKey)
-        requestAccess()
     }
 
     // MARK: - Polling

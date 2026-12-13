@@ -2,9 +2,11 @@
 import Combine
 import SwiftUI
 
+/// One island per screen. The models are shared, but each screen keeps its own
+/// page, size and hover area, so a MacBook and an external display can show
+/// the island at the same time.
 @MainActor
 final class NotchPanelController {
-    private let state = PanelState()
     private let player = NowPlayingModel()
     private let system = SystemModel()
     private let volume = VolumeMonitor()
@@ -14,10 +16,13 @@ final class NotchPanelController {
     private let countdown = TimerModel()
     private let shelf = ShelfModel()
     private let settings = SettingsStore.shared
-    private let panel: NotchPanel
 
-    private var panelFrame: NSRect = .zero
-    private var hoverRect: NSRect = .zero
+    private var islands: [Island] = []
+    /// Screens where a full-screen window hides the island for now.
+    private var hiddenDisplays: Set<CGDirectDisplayID> = []
+    /// The island kept open by the menu item. Only one at a time.
+    private var pinned: Island?
+
     private var timer: Timer?
     private var outsideSince: Date?
     private var ticks = 0
@@ -25,10 +30,6 @@ final class NotchPanelController {
     private var gestureMonitor: Any?
     private var lastPageStep = Date.distantPast
     private var pageLatch = false
-    private var screenID: CGDirectDisplayID?
-    private var hasOpenedOnce = false
-
-    private(set) var isPinned = false
 
     /// Just enough room for the shadow; the rest of the window would swallow clicks.
     private static let windowHeight = Theme.panelHeight + 12
@@ -38,57 +39,88 @@ final class NotchPanelController {
             || notifications.current != nil || countdown.alertVisible
     }
 
+    var isPinned: Bool { pinned != nil }
+
     init() {
-        let size = NSSize(width: Theme.panelWidth, height: Self.windowHeight)
-
-        panel = NotchPanel(
-            contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isFloatingPanel = true
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.level = .statusBar
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
-        panel.hidesOnDeactivate = false
-        panel.isMovable = false
-        panel.animationBehavior = .none
-        panel.ignoresMouseEvents = true
-
-        let hosting = FirstMouseHostingView(
-            rootView: NotchRootView(
-                state: state,
-                player: player,
-                system: system,
-                volume: volume,
-                power: power,
-                notifications: notifications,
-                lyrics: lyrics,
-                timer: countdown,
-                shelf: shelf
-            )
-        )
-        hosting.frame = NSRect(origin: .zero, size: size)
-        hosting.autoresizingMask = [.width, .height]
-        panel.contentView = hosting
-
         volume.start()
         power.start()
         notifications.start()
         lyrics.update(player.track)
 
-        state.apply(pages: settings.enabledModes)
-        state.islandScale = CGFloat(settings.islandScale)
+        rebuildIslands()
+        observe()
+        installSwipeMonitor()
+    }
 
+    func show() {
+        bloom()
+
+        // A full-screen space can swallow a panel ordered front at launch.
+        // One more push once the space settles puts it back on top.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            self?.bloom()
+        }
+
+        let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.tick()
+            }
+        }
+        timer.tolerance = 0.02
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// Brings every island back to the front, on every space.
+    private func bloom() {
+        positionAll()
+        for island in islands {
+            island.panel.orderFrontRegardless()
+        }
+    }
+
+    var notificationsAuthorized: Bool { notifications.isAuthorized }
+
+    /// Lets the user grant Accessibility, then opens the right settings pane.
+    func requestNotificationAccess() {
+        notifications.requestAccess()
+        // macOS 13 and later use the Settings app pane identifier. The old
+        // com.apple.preference.security link lands on the top-level list.
+        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func togglePin() {
+        if let current = pinned {
+            pinned = nil
+            if !current.frame.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation) {
+                collapse(current)
+            }
+            return
+        }
+
+        guard let target = islands.first(where: {
+            !hiddenDisplays.contains($0.displayID) && $0.state.isExpanded
+        }) ?? islands.first(where: {
+            !hiddenDisplays.contains($0.displayID)
+        }) else { return }
+        pinned = target
+        expand(target)
+    }
+
+    // MARK: - Models
+
+    private func observe() {
         settings.$pages
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    self.state.apply(pages: self.settings.enabledModes)
-                    self.positionPanel()
+                    for island in self.islands {
+                        island.state.apply(pages: self.settings.enabledModes)
+                    }
+                    self.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -96,16 +128,20 @@ final class NotchPanelController {
         settings.$islandScale
             .sink { [weak self] value in
                 MainActor.assumeIsolated {
-                    self?.state.islandScale = CGFloat(value)
-                    self?.positionPanel()
+                    guard let self else { return }
+                    for island in self.islands {
+                        island.state.islandScale = CGFloat(value)
+                    }
+                    self.positionAll()
                 }
             }
             .store(in: &subscriptions)
 
-        settings.$screenID
+        Publishers.CombineLatest(settings.$screenID, settings.$displayMode)
+            .dropFirst()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.rebuildIslands()
                 }
             }
             .store(in: &subscriptions)
@@ -114,7 +150,7 @@ final class NotchPanelController {
             .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -126,7 +162,7 @@ final class NotchPanelController {
             .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -135,7 +171,7 @@ final class NotchPanelController {
             .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -144,7 +180,7 @@ final class NotchPanelController {
             .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -166,7 +202,7 @@ final class NotchPanelController {
             .removeDuplicates()
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.positionPanel()
+                    self?.positionAll()
                 }
             }
             .store(in: &subscriptions)
@@ -180,83 +216,193 @@ final class NotchPanelController {
             }
             .store(in: &subscriptions)
 
-        installSwipeMonitor()
-        positionPanel()
+        // Plugging a screen in or out adds or removes an island.
+        NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.rebuildIslands()
+                }
+            }
+            .store(in: &subscriptions)
+
+        settings.$hideInFullScreen
+            .dropFirst()
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.updateFullScreenHiding()
+                }
+            }
+            .store(in: &subscriptions)
     }
 
-    func show() {
-        positionPanel()
-        panel.orderFrontRegardless()
+    // MARK: - Screens
 
-        let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.tick()
+    private func rebuildIslands() {
+        let screens = targetScreens()
+        let ids = Set(screens.compactMap(displayID(of:)))
+
+        for island in islands where !ids.contains(island.displayID) {
+            island.panel.orderOut(nil)
+            island.panel.contentView = nil
+            if pinned === island {
+                pinned = nil
             }
         }
-        timer.tolerance = 0.02
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-    }
+        islands.removeAll { !ids.contains($0.displayID) }
+        hiddenDisplays.formIntersection(ids)
 
-    var notificationsAuthorized: Bool { notifications.isAuthorized }
+        for screen in screens {
+            guard let id = displayID(of: screen) else { continue }
+            if let existing = islands.first(where: { $0.displayID == id }) {
+                existing.screen = screen
+            } else {
+                islands.append(makeIsland(for: screen))
+            }
+        }
 
-    /// Lets the user grant Accessibility, then opens the right settings pane.
-    func requestNotificationAccess() {
-        notifications.requestAccess()
-        // macOS 13 and later use the Settings app pane identifier. The old
-        // com.apple.preference.security link lands on the top-level list.
-        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
+        positionAll()
+
+        if timer != nil {
+            for island in islands where !hiddenDisplays.contains(island.displayID) {
+                island.panel.orderFrontRegardless()
+            }
         }
     }
 
-    func togglePin() {
-        isPinned.toggle()
-        if isPinned {
-            setExpanded(true)
-        } else if !panelFrame.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation) {
-            setExpanded(false)
+    private func makeIsland(for screen: NSScreen) -> Island {
+        let size = NSSize(width: Theme.panelWidth, height: Self.windowHeight)
+
+        // Create the window on its own screen: a panel moved to another
+        // display keeps the Spaces of the screen it was born on.
+        let panel = NotchPanel(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false,
+            screen: screen
+        )
+        panel.isFloatingPanel = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar
+        // transient keeps the panel in the active space of its own display,
+        // including another app's full-screen space.
+        panel.collectionBehavior = [
+            .canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle, .stationary
+        ]
+        panel.hidesOnDeactivate = false
+        panel.isMovable = false
+        panel.animationBehavior = .none
+        panel.ignoresMouseEvents = true
+
+        let state = PanelState()
+        state.apply(pages: settings.enabledModes)
+        state.islandScale = CGFloat(settings.islandScale)
+
+        let hosting = FirstMouseHostingView(
+            rootView: NotchRootView(
+                state: state,
+                player: player,
+                system: system,
+                volume: volume,
+                power: power,
+                notifications: notifications,
+                lyrics: lyrics,
+                timer: countdown,
+                shelf: shelf
+            )
+        )
+        hosting.frame = NSRect(origin: .zero, size: size)
+        hosting.autoresizingMask = [.width, .height]
+        panel.contentView = hosting
+
+        let island = Island(
+            screen: screen,
+            displayID: displayID(of: screen) ?? 0,
+            state: state,
+            panel: panel
+        )
+        position(island)
+        return island
+    }
+
+    /// Stays on the screens the user chose; one screen by default.
+    private func targetScreens() -> [NSScreen] {
+        let ids = IslandLayout.targetIDs(
+            all: NSScreen.screens.compactMap(displayID(of:)),
+            main: CGMainDisplayID(),
+            allScreens: settings.displayMode == .allScreens,
+            chosen: settings.screenID
+        )
+        let wanted = Set(ids)
+        return NSScreen.screens.filter { screen in
+            guard let id = displayID(of: screen) else { return false }
+            return wanted.contains(id)
         }
     }
+
+    // MARK: - Tick
 
     private func tick() {
         ticks += 1
         if ticks % 20 == 0 {
-            positionPanel()
+            positionAll()
+        }
+        if ticks % 15 == 0 {
+            updateFullScreenHiding()
         }
 
         let mouse = NSEvent.mouseLocation
 
-        if state.isExpanded {
-            guard !isPinned else { return }
-            if panelFrame.insetBy(dx: -4, dy: -4).contains(mouse) {
+        if let expanded = islands.first(where: { $0.state.isExpanded }) {
+            guard pinned !== expanded else { return }
+            if expanded.frame.insetBy(dx: -4, dy: -4).contains(mouse) {
                 outsideSince = nil
             } else if let since = outsideSince {
                 if Date().timeIntervalSince(since) > 0.18 {
-                    setExpanded(false)
+                    collapse(expanded)
                 }
             } else {
                 outsideSince = Date()
             }
-        } else if !isPinned, hoverRect.contains(mouse) {
-            setExpanded(true)
+            return
+        }
+
+        outsideSince = nil
+        if let hovered = islands.first(where: {
+            !hiddenDisplays.contains($0.displayID) && $0.hoverRect.contains(mouse)
+        }) {
+            expand(hovered)
         }
     }
 
-    private func setExpanded(_ expanded: Bool) {
-        guard state.isExpanded != expanded else { return }
+    private func expand(_ island: Island) {
+        guard !hiddenDisplays.contains(island.displayID) else { return }
+
+        for other in islands where other !== island && other.state.isExpanded {
+            other.state.isExpanded = false
+            other.panel.ignoresMouseEvents = true
+        }
+
         // The first opening picks a page; after that the panel comes back on
         // the page the user left, so music alone stays music alone.
-        if expanded, !hasOpenedOnce {
-            state.resetMode(hasTrack: player.track != nil)
-            hasOpenedOnce = true
+        if !island.hasOpenedOnce {
+            island.state.resetMode(hasTrack: player.track != nil)
+            island.hasOpenedOnce = true
         }
-        state.isExpanded = expanded
-        panel.ignoresMouseEvents = !expanded
+
+        island.state.isExpanded = true
+        island.panel.ignoresMouseEvents = false
         outsideSince = nil
-        if expanded {
-            panel.orderFrontRegardless()
-        }
+        island.panel.orderFrontRegardless()
+    }
+
+    private func collapse(_ island: Island) {
+        guard island.state.isExpanded else { return }
+        island.state.isExpanded = false
+        island.panel.ignoresMouseEvents = true
+        outsideSince = nil
     }
 
     // MARK: - Pages
@@ -275,7 +421,9 @@ final class NotchPanelController {
 
             guard let self else { return event }
             let consumed = MainActor.assumeIsolated {
-                self.handleGesture(
+                guard let island = self.islands.first(where: { $0.state.isExpanded }) else { return false }
+                return self.handleGesture(
+                    state: island.state,
                     isSwipe: isSwipe,
                     isScroll: isScroll,
                     isMomentum: isMomentum,
@@ -291,6 +439,7 @@ final class NotchPanelController {
 
     /// True when the gesture changed page, so the event is swallowed.
     private func handleGesture(
+        state: PanelState,
         isSwipe: Bool,
         isScroll: Bool,
         isMomentum: Bool,
@@ -329,10 +478,16 @@ final class NotchPanelController {
 
     // MARK: - Placement
 
-    private func positionPanel() {
-        guard let screen = targetScreen() else { return }
+    private func positionAll() {
+        for island in islands {
+            position(island)
+        }
+    }
 
-        let metrics = notchMetrics(for: screen)
+    private func position(_ island: Island) {
+        let metrics = IslandLayout.metrics(for: island.screen)
+        let state = island.state
+
         // Write only on change: a full re-layout every 1.6 s is wasted work.
         if state.notchWidth != metrics.notchWidth { state.notchWidth = metrics.notchWidth }
         if state.notchHeight != metrics.notchHeight { state.notchHeight = metrics.notchHeight }
@@ -340,14 +495,10 @@ final class NotchPanelController {
         if state.hasNotch != metrics.hasNotch { state.hasNotch = metrics.hasNotch }
 
         let size = NSSize(width: Theme.panelWidth, height: Self.windowHeight)
-        let origin = NSPoint(
-            x: (screen.frame.midX - size.width / 2).rounded(),
-            y: screen.frame.maxY - size.height
-        )
-        let frame = NSRect(origin: origin, size: size)
-        if frame != panelFrame {
-            panel.setFrame(frame, display: true)
-            panelFrame = frame
+        let frame = IslandLayout.windowFrame(for: island.screen, size: size)
+        if frame != island.frame {
+            island.panel.setFrame(frame, display: true)
+            island.frame = frame
         }
 
         let compact = IslandMetrics.compactSize(
@@ -359,69 +510,70 @@ final class NotchPanelController {
             scale: state.islandScale
         )
 
-        hoverRect = NSRect(
-            x: screen.frame.midX - compact.width / 2 - 8,
-            y: screen.frame.maxY - compact.height - 10,
-            width: compact.width + 16,
-            height: compact.height + 12
-        )
-    }
+        // A screen without a notch shows a floating pill: the hover area
+        // starts below the top gap.
+        let gap = metrics.hasNotch ? 0 : Theme.pillTopGap
 
-    /// Stays on the screen it started on, so the island does not jump between displays.
-    private func targetScreen() -> NSScreen? {
-        if let chosen = settings.screenID,
-           let screen = NSScreen.screens.first(where: { displayID(of: $0) == chosen }) {
-            return screen
-        }
-
-        if let id = screenID,
-           let screen = NSScreen.screens.first(where: { displayID(of: $0) == id }) {
-            return screen
-        }
-
-        let screen = NSScreen.main ?? NSScreen.screens.first
-        screenID = screen.flatMap(displayID(of:))
-        return screen
+        island.hoverRect = IslandLayout.hoverRect(screen: island.screen, compact: compact, gap: gap)
     }
 
     private func displayID(of screen: NSScreen) -> CGDirectDisplayID? {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
-    private struct ScreenMetrics {
-        var notchWidth: CGFloat
-        var notchHeight: CGFloat
-        var menuBarHeight: CGFloat
-        var hasNotch: Bool
+    // MARK: - Full screen
+
+    /// Hides the island on a display that shows a native full-screen window:
+    /// the menu bar is gone there, so an island would sit over the content.
+    private func updateFullScreenHiding() {
+        let hidden = settings.hideInFullScreen ? displaysWithFullScreenWindow() : []
+        for island in islands {
+            if hidden.contains(island.displayID) {
+                guard !hiddenDisplays.contains(island.displayID) else { continue }
+                if island.state.isExpanded {
+                    collapse(island)
+                }
+                if pinned === island {
+                    pinned = nil
+                }
+                island.panel.orderOut(nil)
+                hiddenDisplays.insert(island.displayID)
+            } else if hiddenDisplays.remove(island.displayID) != nil, timer != nil {
+                island.panel.orderFrontRegardless()
+            }
+        }
     }
 
-    /// A screen has a notch when macOS reserves space at the top and keeps both wings free.
-    /// Heights are clamped: a strange display setting must never make the island huge.
-    private func notchMetrics(for screen: NSScreen) -> ScreenMetrics {
-        let inset = screen.safeAreaInsets.top
-        let menuBar = screen.frame.maxY - screen.visibleFrame.maxY
-        let menuBarHeight = min(max(menuBar, 24), 44)
+    /// A native full-screen window covers the whole display, menu bar included.
+    /// A maximised window stops below the menu bar, so it does not count.
+    private func displaysWithFullScreenWindow() -> Set<CGDirectDisplayID> {
+        guard let windows = CGWindowListCopyWindowInfo(
+            [.optionOnScreenOnly, .excludeDesktopElements],
+            kCGNullWindowID
+        ) as? [[String: Any]] else { return [] }
 
-        if inset > 0,
-           let left = screen.auxiliaryTopLeftArea,
-           let right = screen.auxiliaryTopRightArea {
-            let width = screen.frame.width - left.width - right.width
-            if width > 40 {
-                return ScreenMetrics(
-                    notchWidth: width,
-                    notchHeight: min(max(inset, 24), 40),
-                    menuBarHeight: menuBarHeight,
-                    hasNotch: true
-                )
+        let ownPID = Int(ProcessInfo.processInfo.processIdentifier)
+        var displays: Set<CGDirectDisplayID> = []
+
+        for window in windows {
+            guard (window[kCGWindowLayer as String] as? Int) == 0,
+                  (window[kCGWindowOwnerPID as String] as? Int) != ownPID,
+                  let bounds = window[kCGWindowBounds as String] as? [String: NSNumber],
+                  let x = bounds["X"]?.doubleValue,
+                  let y = bounds["Y"]?.doubleValue,
+                  let width = bounds["Width"]?.doubleValue,
+                  let height = bounds["Height"]?.doubleValue
+            else { continue }
+
+            let frame = CGRect(x: x, y: y, width: width, height: height)
+            for screen in NSScreen.screens {
+                guard let id = displayID(of: screen),
+                      IslandLayout.isFullScreen(window: frame, display: CGDisplayBounds(id))
+                else { continue }
+                displays.insert(id)
             }
         }
 
-        // No notch: the island stands in for one, so the notch size is unused.
-        return ScreenMetrics(notchWidth: 0, notchHeight: 0, menuBarHeight: menuBarHeight, hasNotch: false)
+        return displays
     }
-}
-
-/// SwiftUI buttons receive the first click, even before the panel is key.
-private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

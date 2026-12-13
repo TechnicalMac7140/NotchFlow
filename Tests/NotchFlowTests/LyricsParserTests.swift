@@ -38,3 +38,28 @@ final class LyricsParserTests: XCTestCase {
         XCTAssertEqual(lines.map(\.text), ["Kept"])
     }
 }
+
+/// Title cleanup before a lyric search on lrclib.
+final class LyricsSearchTitleTests: XCTestCase {
+    func testRemovesVersionNoteInParentheses() {
+        XCTAssertEqual(LyricsService.searchTitle("Creep (Remastered)"), "Creep")
+        XCTAssertEqual(LyricsService.searchTitle("Song (Live at Wembley)"), "Song")
+    }
+
+    func testRemovesGuestAndBrackets() {
+        XCTAssertEqual(LyricsService.searchTitle("Song (feat. Someone)"), "Song")
+        XCTAssertEqual(LyricsService.searchTitle("Song [Deluxe Edition]"), "Song")
+    }
+
+    func testRemovesDashSuffix() {
+        XCTAssertEqual(LyricsService.searchTitle("Song - Live"), "Song")
+        XCTAssertEqual(LyricsService.searchTitle("Song - Remastered 2011"), "Song")
+    }
+
+    func testKeepsNormalTitles() {
+        XCTAssertEqual(LyricsService.searchTitle("Bohemian Rhapsody"), "Bohemian Rhapsody")
+        XCTAssertEqual(LyricsService.searchTitle("Love (Is All We Need)"), "Love (Is All We Need)")
+        XCTAssertEqual(LyricsService.searchTitle("Stay (With Me)"), "Stay (With Me)")
+        XCTAssertEqual(LyricsService.searchTitle("  Space  "), "Space")
+    }
+}

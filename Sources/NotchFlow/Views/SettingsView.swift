@@ -19,6 +19,13 @@ struct SettingsView: View {
         )
     }
 
+    private var displayModeBinding: Binding<SettingsStore.DisplayMode> {
+        Binding(
+            get: { settings.displayMode },
+            set: { settings.setDisplayMode($0) }
+        )
+    }
+
     private var launchBinding: Binding<Bool> {
         Binding(
             get: { settings.launchAtLogin },
@@ -37,12 +44,32 @@ struct SettingsView: View {
                     Text("Grande").tag(1.15)
                 }
 
-                Picker("Écran", selection: screenBinding) {
-                    Text("Écran principal").tag(nil as CGDirectDisplayID?)
-                    ForEach(Displays.all) { display in
-                        Text(display.name).tag(Optional(display.id))
+                Picker("Écrans", selection: displayModeBinding) {
+                    Text("Un seul écran").tag(SettingsStore.DisplayMode.singleScreen)
+                    Text("Tous les écrans (expérimental)").tag(SettingsStore.DisplayMode.allScreens)
+                }
+
+                if settings.displayMode == .singleScreen {
+                    Picker("Écran", selection: screenBinding) {
+                        Text("Écran principal").tag(nil as CGDirectDisplayID?)
+                        ForEach(Displays.all) { display in
+                            Text(display.name).tag(Optional(display.id))
+                        }
                     }
                 }
+
+                Text("Tous les écrans est expérimental : sur certains Mac, la pilule d'un écran externe reste invisible. L'île de l'écran principal fonctionne toujours.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
+
+                Toggle("Masquer en plein écran", isOn: Binding(
+                    get: { settings.hideInFullScreen },
+                    set: { settings.setHideInFullScreen($0) }
+                ))
+
+                Text("Une fenêtre plein écran cache l'île de cet écran, comme la barre des menus.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
 
                 if let error = settings.launchError {
                     Text(error)
@@ -69,13 +96,13 @@ struct SettingsView: View {
                 Button("Vérifier les mises à jour…") {
                     UpdateChecker.shared.check()
                 }
-                Text("NotchFlow vérifie au lancement, au plus une fois par jour. Le dépôt est privé pour l'instant : GitHub refuse la lecture, donc ouvrez la page des versions à la main. L'app ne s'installe pas seule.")
+                Text("NotchFlow vérifie au lancement, au plus une fois par jour. La vérification lit la page publique des versions. L'app ne s'installe pas seule : ouvrez la page pour télécharger la nouvelle version.")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiary)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 470)
+        .frame(width: 470, height: 560)
     }
 }
 
@@ -87,7 +114,7 @@ enum SettingsWindow {
     static func show() {
         if window == nil {
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 460, height: 470),
+                contentRect: NSRect(x: 0, y: 0, width: 470, height: 560),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false

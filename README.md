@@ -2,15 +2,15 @@
 
 Une app macOS qui ajoute une île dynamique en haut de l'écran, dans l'esprit d'Alcove et de Canapé.
 
-Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, elle prend sa place au centre du haut de l'écran. Pendant la musique, la pochette et une onde animée apparaissent. Passez la souris sur l'île : un panneau noir s'ouvre sous la barre de menus.
+Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, une pilule flottante prend sa place au centre du haut de l'écran. Par défaut, l'île apparaît sur l'écran avec encoche ; les Réglages permettent de l'afficher sur **tous les écrans** (expérimental). Pendant la musique, la pochette et une onde animée apparaissent. Passez la souris sur l'île : un panneau noir s'ouvre sous la barre de menus.
 
 Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
-La version 2.0 est disponible.
+La version 3.0 est une **pré-version** : elle ajoute l'île par écran (expérimental), un décalage des paroles gardé par morceau et une recherche de paroles plus fiable pour Apple Music et Spotify. La 2.0 reste la version stable.
 
 ## Télécharger
 
-Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-3.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). La 3.0 est marquée « Pre-release » : la 2.0 reste la version stable. Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
@@ -34,7 +34,7 @@ xattr -dr com.apple.quarantine /Applications/NotchFlow.app
 Cinq pages, comme les widgets d'Alcove. Balayez à deux doigts sur le panneau, ou cliquez sur les points en bas, pour changer de page.
 
 1. **Duo** : pochette, titre, artiste, progression, boutons et onde à gauche ; heure, date, prochain rendez-vous et batterie à droite. C'est la page d'ouverture quand la musique joue.
-2. **Musique** (style Canapé) : grande pochette avec un halo de ses couleurs, titre en gras, contrôles ronds, onde large. La pochette respire doucement et ses couleurs bougent en fond du panneau. Sous le titre, les paroles synchronisées défilent ; les boutons **−** et **+** les décalent de 0,25 s quand le fichier est en avance ou en retard. Les paroles restent disponibles hors ligne après une première écoute. Faites glisser la barre pour avancer dans le morceau, cliquez sur le cœur pour aimer un titre de Musique, et choisissez la sortie audio (AirPods, écran) avec le bouton AirPlay.
+2. **Musique** (style Canapé) : grande pochette avec un halo de ses couleurs, titre en gras, contrôles ronds, onde large. La pochette respire doucement et ses couleurs bougent en fond du panneau. Sous le titre, les paroles synchronisées défilent, pour Spotify comme pour Musique ; les boutons **−** et **+** les décalent de 0,25 s quand le fichier est en avance ou en retard. Les paroles restent disponibles hors ligne après une première écoute. Faites glisser la barre pour avancer dans le morceau, cliquez sur le cœur pour aimer un titre de Musique, et choisissez la sortie audio (AirPods, écran) avec le bouton AirPlay.
 3. **Calendrier** (style Alcove) : mois en cours avec aujourd'hui en blanc et un point sur les jours qui ont un rendez-vous ; la liste des rendez-vous du jour à droite. C'est la page d'ouverture quand rien ne joue.
 4. **Minuteur** : 1, 5, 10 ou 25 minutes, avec départ, pause et remise à zéro. Le compte à rebours continue quand le panneau est fermé.
 5. **Dépôt** : glissez des fichiers sur le panneau pour les garder sous la main. Cliquez pour ouvrir, glissez pour les sortir. L'app garde un lien vers le fichier, sans le déplacer.
@@ -44,7 +44,7 @@ Le panneau se ferme seul quand la souris le quitte, et revient sur la **même pa
 ## Configuration requise
 
 - macOS 14 (Sonoma) ou plus récent.
-- Un écran avec ou sans encoche. Sans encoche, l'app dessine une petite forme noire au centre du haut de l'écran.
+- Un ou plusieurs écrans. Sans encoche, l'app dessine une pilule noire flottante au centre du haut de l'écran. Les Réglages choisissent « Un seul écran » (par défaut) ou « Tous les écrans » (expérimental).
 - Xcode 15 ou plus récent, pour construire l'app. L'app téléchargée n'en a pas besoin. Les outils en ligne de commande seuls ne suffisent pas : les macros SwiftUI viennent d'Xcode.
 
 ## Construire et lancer
@@ -107,7 +107,7 @@ Menu de l'icône → **Réglages…** (ou Cmd+,), ou l'engrenage en bas à droit
 
 - **Lancer au démarrage** : NotchFlow démarre avec la session.
 - **Taille de l'île** : petite, normale ou grande.
-- **Écran** : l'écran qui porte l'île, utile avec un écran externe.
+- **Écrans** : « Un seul écran » (par défaut) ou « Tous les écrans » (expérimental), avec la liste des écrans disponibles. Sur un écran sans encoche, une pilule flottante remplace l'encoche.
 - **Pages** : activez ou masquez chaque page. La dernière page ne peut pas être retirée.
 - **Mises à jour** : vérifie la dernière version sur GitHub, au lancement (une fois par jour) ou à la demande. La vérification lit la page publique des versions.
 
@@ -124,15 +124,15 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift test
 ```
 
-Dans Xcode, **Cmd+U** lance les mêmes 30 vérifications avec le schéma NotchFlow. L'app sert alors d'hôte de test et ne démarre pas l'île.
+Dans Xcode, **Cmd+U** lance les mêmes 44 vérifications avec le schéma NotchFlow. L'app sert alors d'hôte de test et ne démarre pas l'île.
 
-30 vérifications : 9 pour `PowerAlert` (charge, seuils de 20 % et 10 %, batterie pleine, silence au lancement), 6 pour `LyricsParser` (horodatages, métadonnées, tri, lignes invalides), 6 pour `PanelState` (pages, navigation, mémoire), 5 pour `TimerModel` et 4 pour le décalage des paroles.
+44 vérifications : 9 pour `PowerAlert` (charge, seuils de 20 % et 10 %, batterie pleine, silence au lancement), 6 pour `LyricsParser` (horodatages, métadonnées, tri, lignes invalides), 6 pour `PanelState` (pages, navigation, mémoire), 5 pour `TimerModel`, 4 pour le décalage des paroles, 4 pour le nettoyage des titres avant la recherche de paroles et 10 pour le choix d'écran, la détection du plein écran et le pas du décalage.
 
 ## Intégration continue
 
 `.github/workflows/ci.yml` lance à chaque envoi, sur GitHub Actions :
 
-- les 30 vérifications (`xcodebuild test`) ;
+- les 44 vérifications (`xcodebuild test`) ;
 - la compilation Release.
 
 ## Structure
@@ -194,9 +194,11 @@ Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
 - Le cœur (favori) marche avec Musique seulement : Spotify expose son étoile en lecture seule, donc le cœur y reste grisé.
 - Les notifications passent par l'API Accessibilité. Après une recompilation, macOS peut redemander l'autorisation. Une seule bannière est affichée à la fois.
 - Les paroles viennent de lrclib.net : elles peuvent manquer ou être décalées. Sans réseau, le titre et l'album restent affichés.
+- Apple Music ne donne pas ses paroles aux autres apps. NotchFlow ne peut donc pas recopier les paroles d'Apple Music : il cherche un fichier synchronisé sur lrclib.net et le suit avec la position de lecture.
+- Sur un écran externe, macOS peut garder la pilule hors de l'espace visible quand cet écran utilise un espace différent. L'île reste alors visible sur l'écran avec encoche.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
 - La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS. L'app se rabat alors sur Spotify et Musique.
-- Les mises à jour : au lancement, au plus une fois par jour, NotchFlow lit la liste des versions sur GitHub. L'app n'installe pas la mise à jour elle-même ; les bêta (Pre-release) comptent aussi.
+- Les mises à jour : au lancement, au plus une fois par jour, NotchFlow lit la liste des versions sur GitHub. L'app n'installe pas la mise à jour elle-même ; les bêta (Pre-release) comptent aussi, donc la 3.0 est proposée.
 - Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
 - Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
 - Pas de HUD de luminosité.

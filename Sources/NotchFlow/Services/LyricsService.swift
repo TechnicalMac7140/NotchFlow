@@ -23,11 +23,22 @@ final class LyricsService: ObservableObject {
         var cacheKey: String { "\(title)|\(artist)|\(album)|\(duration)" }
     }
 
-    private static let offsetKey = "lyricsOffset"
+    /// Where the lyrics stand for the current track.
+    enum Availability {
+        case idle
+        case searching
+        case found
+        case unavailable
+    }
+
+    private static let offsetsKey = "lyricsOffsets"
 
     @Published private(set) var lines: [LyricLine] = []
+    @Published private(set) var availability: Availability = .idle
     /// Positive values show the lyrics later. Step: 0.25 s, range: ±10 s.
+    /// Kept per track: each recording can need its own shift.
     @Published private(set) var offset: Double = 0
+    private var offsets: [String: Double] = [:]
 
     private(set) var key: Key?
     private var task: Task<Void, Never>?
@@ -47,7 +58,8 @@ final class LyricsService: ObservableObject {
             try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
         }
 
-        offset = UserDefaults.standard.double(forKey: Self.offsetKey)
+        let saved = UserDefaults.standard.dictionary(forKey: Self.offsetsKey) ?? [:]
+        offsets = saved.compactMapValues { ($0 as? NSNumber)?.doubleValue }
     }
 
     /// Called on every player refresh. The key check keeps the network quiet.
@@ -62,19 +74,23 @@ final class LyricsService: ObservableObject {
 
         key = next
         task?.cancel()
+        offset = offsets[next.cacheKey] ?? 0
 
         if let cached = cache[next.cacheKey] ?? loadFromDisk(next) {
             cache[next.cacheKey] = cached
             lines = cached
+            availability = .found
             return
         }
 
         lines = []
+        availability = .searching
         let session = self.session
         task = Task { [weak self] in
             let fetched = await Self.fetch(next, session: session)
             guard !Task.isCancelled, let self, self.key == next else { return }
             self.lines = fetched
+            self.availability = fetched.isEmpty ? .unavailable : .found
             guard !fetched.isEmpty else { return }
             if self.cache.count > 40 { self.cache.removeAll() }
             self.cache[next.cacheKey] = fetched
@@ -100,16 +116,28 @@ final class LyricsService: ObservableObject {
         setOffset(0)
     }
 
-    private func setOffset(_ value: Double) {
+    /// Steps of 0.25 s, kept between -10 s and +10 s.
+    nonisolated static func stepped(_ value: Double) -> Double {
         let stepped = (value * 4).rounded() / 4
-        offset = min(max(stepped, -10), 10)
-        UserDefaults.standard.set(offset, forKey: Self.offsetKey)
+        return min(max(stepped, -10), 10)
+    }
+
+    private func setOffset(_ value: Double) {
+        offset = Self.stepped(value)
+        guard let key else { return }
+        if offset == 0 {
+            offsets.removeValue(forKey: key.cacheKey)
+        } else {
+            offsets[key.cacheKey] = offset
+        }
+        UserDefaults.standard.set(offsets, forKey: Self.offsetsKey)
     }
 
     private func clear() {
         task?.cancel()
         key = nil
         lines = []
+        availability = .idle
     }
 
     // MARK: - Disk cache
@@ -134,6 +162,37 @@ final class LyricsService: ObservableObject {
 
     // MARK: - Network
 
+    /// Removes version notes and guests from a title before a search:
+    /// "Creep (Remastered)" and "Song (feat. X)" find more files.
+    nonisolated static func searchTitle(_ raw: String) -> String {
+        var text = raw
+
+        let trailingMarkers = [
+            "remaster", "live", "edit", "version", "mix", "demo",
+            "deluxe", "acoustic", "bonus", "mono", "stereo", "soundtrack"
+        ]
+        if let dash = text.range(of: " - ", options: .backwards) {
+            let suffix = text[dash.upperBound...].lowercased()
+            if trailingMarkers.contains(where: { suffix.contains($0) }) {
+                text = String(text[..<dash.lowerBound])
+            }
+        }
+
+        while let open = text.lastIndex(where: { $0 == "(" || $0 == "[" }) {
+            let close: Character = text[open] == "(" ? ")" : "]"
+            guard let end = text[text.index(after: open)...].firstIndex(of: close) else { break }
+            let inside = text[text.index(after: open)..<end].lowercased()
+            let markers = [
+                "feat", "remaster", "live", "edit", "version",
+                "mix", "demo", "deluxe", "acoustic", "bonus", "soundtrack"
+            ]
+            guard markers.contains(where: { inside.contains($0) }) else { break }
+            text.removeSubrange(open...end)
+        }
+
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private static func fetch(_ key: Key, session: URLSession) async -> [LyricLine] {
         // Exact match first, then a broader search: the get endpoint is picky
         // about duration and album.
@@ -149,7 +208,7 @@ final class LyricsService: ObservableObject {
         let path = search ? "https://lrclib.net/api/search" : "https://lrclib.net/api/get"
         var components = URLComponents(string: path)
         var items = [
-            URLQueryItem(name: "track_name", value: key.title),
+            URLQueryItem(name: "track_name", value: search ? searchTitle(key.title) : key.title),
             URLQueryItem(name: "artist_name", value: key.artist)
         ]
         if !key.album.isEmpty {
@@ -162,7 +221,7 @@ final class LyricsService: ObservableObject {
 
         guard let url = components?.url else { return nil }
         var request = URLRequest(url: url)
-        request.setValue("NotchFlow/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("NotchFlow/3.0 (macOS)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         do {
@@ -172,7 +231,7 @@ final class LyricsService: ObservableObject {
             }
             if search {
                 let songs = try JSONDecoder().decode([Song].self, from: data)
-                return songs.first { !($0.syncedLyrics ?? "").isEmpty }?.syncedLyrics
+                return closest(songs, to: key.duration)?.syncedLyrics
             }
             return try JSONDecoder().decode(Song.self, from: data).syncedLyrics
         } catch {
@@ -180,7 +239,25 @@ final class LyricsService: ObservableObject {
         }
     }
 
+    /// Best candidate: the one whose length is closest to the track playing.
+    /// A live or remixed version would otherwise drift by several seconds.
+    private static func closest(_ songs: [Song], to duration: Int) -> Song? {
+        let synced = songs.filter { !($0.syncedLyrics ?? "").isEmpty }
+        guard let first = synced.first else { return nil }
+        guard duration > 0 else { return first }
+        return synced.min { lhs, rhs in
+            distance(lhs, from: duration) < distance(rhs, from: duration)
+        }
+    }
+
+    /// An entry without a length must not win just because it reads as 0.
+    private static func distance(_ song: Song, from duration: Int) -> Double {
+        guard let value = song.duration else { return .greatestFiniteMagnitude }
+        return abs(value - Double(duration))
+    }
+
     private struct Song: Decodable {
         var syncedLyrics: String?
+        var duration: Double?
     }
 }

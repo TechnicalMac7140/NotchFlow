@@ -7,6 +7,7 @@ import SwiftUI
 struct ArtworkBackdrop: View {
     var image: NSImage
     var cornerRadius: CGFloat
+    var roundsTop: Bool = false
 
     @State private var drift = false
     @State private var sway = false
@@ -17,7 +18,7 @@ struct ArtworkBackdrop: View {
             layer(offset: sway ? -34 : 34, scale: sway ? 1.16 : 1.28, opacity: 0.18)
         }
         .frame(width: Theme.panelWidth, height: Theme.panelHeight)
-        .mask(IslandShape(cornerRadius: cornerRadius))
+        .mask(IslandShape(cornerRadius: cornerRadius, roundsTop: roundsTop))
         .mask(
             LinearGradient(
                 stops: [

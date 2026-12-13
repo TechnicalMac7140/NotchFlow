@@ -36,7 +36,11 @@ struct NotchRootView: View {
     }
 
     private var cornerRadius: CGFloat {
-        IslandMetrics.cornerRadius(
+        // A floating pill on an external screen: fully rounded.
+        if !state.hasNotch {
+            return state.isExpanded ? 24 : height / 2
+        }
+        return IslandMetrics.cornerRadius(
             isExpanded: state.isExpanded,
             isLive: isLive,
             hasNotification: notifications.current != nil
@@ -58,6 +62,7 @@ struct NotchRootView: View {
 
             Spacer(minLength: 0)
         }
+        .padding(.top, state.hasNotch ? 0 : Theme.pillTopGap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: width)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: height)
@@ -71,7 +76,7 @@ struct NotchRootView: View {
     /// Black island, plus a soft wash of the album colours while music plays.
     private var island: some View {
         ZStack {
-            IslandShape(cornerRadius: cornerRadius)
+            IslandShape(cornerRadius: cornerRadius, roundsTop: !state.hasNotch)
                 .fill(
                     LinearGradient(
                         colors: [Color(white: 0.075), .black],
@@ -83,7 +88,7 @@ struct NotchRootView: View {
             // A slow wash of the cover colours on the left only: the rest stays
             // black, so the panel still reads as one island around the notch.
             if state.isExpanded, state.mode != .calendar, let image = player.artwork {
-                ArtworkBackdrop(image: image, cornerRadius: cornerRadius)
+                ArtworkBackdrop(image: image, cornerRadius: cornerRadius, roundsTop: !state.hasNotch)
             }
 
             // Charging alert: a soft green light in the island, never on the open panel.
@@ -93,10 +98,10 @@ struct NotchRootView: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .mask(IslandShape(cornerRadius: cornerRadius))
+                .mask(IslandShape(cornerRadius: cornerRadius, roundsTop: !state.hasNotch))
             }
 
-            IslandShape(cornerRadius: cornerRadius)
+            IslandShape(cornerRadius: cornerRadius, roundsTop: !state.hasNotch)
                 .stroke(
                     LinearGradient(
                         colors: [.white.opacity(0.16), .white.opacity(0.04)],
@@ -209,7 +214,10 @@ private struct CompactActivity: View {
                 }
                 .foregroundStyle(Theme.primary)
                 .padding(.horizontal, 13)
-                .frame(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
+                .frame(
+                    width: Theme.notchlessLiveWidth * state.islandScale,
+                    height: Theme.notchlessLiveHeight * state.islandScale
+                )
             }
         }
     }
@@ -256,11 +264,17 @@ private struct CompactActivity: View {
                     )
                 }
                 .padding(.horizontal, 12)
-                .frame(width: Theme.notchlessLiveWidth, height: Theme.notchlessLiveHeight)
+                .frame(
+                    width: Theme.notchlessLiveWidth * state.islandScale,
+                    height: Theme.notchlessLiveHeight * state.islandScale
+                )
             } else {
                 LiveWaveform(isPlaying: false, barCount: 3, barWidth: 2, maxHeight: 8)
                     .opacity(0.35)
-                    .frame(width: Theme.notchlessIdleWidth, height: Theme.notchlessIdleHeight)
+                    .frame(
+                        width: Theme.notchlessIdleWidth * state.islandScale,
+                        height: Theme.notchlessIdleHeight * state.islandScale
+                    )
             }
         }
     }
@@ -581,6 +595,11 @@ struct MusicPage: View {
                 if !lyrics.lines.isEmpty {
                     LyricsLines(player: player, lyrics: lyrics)
                     LyricsOffsetRow(lyrics: lyrics)
+                } else if player.track != nil {
+                    Text(lyrics.availability == .searching ? "Recherche des paroles…" : "Paroles indisponibles")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.tertiary)
+                        .lineLimit(1)
                 } else if let albumLine {
                     Text(albumLine)
                         .font(.system(size: 11))

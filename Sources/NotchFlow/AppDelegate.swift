@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Cmd+U loads the tests inside this app: no island and no permissions then.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
 
+        // First launch only, before the models run: no permission alert can
+        // open on top of the welcome window.
+        WelcomeWindow.showIfNeeded()
+
         let controller = NotchPanelController()
         controller.show()
         panelController = controller

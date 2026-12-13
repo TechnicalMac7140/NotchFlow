@@ -1,16 +1,15 @@
 import AppKit
 
-/// Looks for a newer release on GitHub. The repository is private for now, so
-/// GitHub refuses anonymous reads: the check works once the repository turns
-/// public. The check runs at launch at most once a day, and on demand from the
-/// menu or the settings window.
+/// Looks for a newer release on GitHub. The repository is public, so the
+/// releases list needs no account. The check runs at launch at most once a day,
+/// and on demand from the menu or the settings window.
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
     static let repository = "TechnicalMac7140/NotchFlow"
 
     static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.0"
     }
 
     private static let lastCheckKey = "UpdateChecker.lastCheck"
@@ -29,8 +28,8 @@ final class UpdateChecker: ObservableObject {
     func check(silent: Bool = false) {
         guard !isChecking else { return }
         isChecking = true
-        // Record the attempt, not only the success: a private repository or no
-        // network must not start a new request at every launch.
+        // Record the attempt, not only the success: no network must not start a
+        // new request at every launch.
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastCheckKey)
 
         Task {
@@ -109,7 +108,7 @@ final class UpdateChecker: ObservableObject {
     private func showUnavailable() {
         let alert = NSAlert()
         alert.messageText = "Vérification impossible"
-        alert.informativeText = "GitHub n'a pas répondu. Le dépôt est privé pour l'instant : la vérification demande un compte. Ouvrez la page des versions dans le navigateur."
+        alert.informativeText = "GitHub n'a pas répondu. Vérifiez la connexion, puis réessayez. Vous pouvez aussi ouvrir la page des versions dans le navigateur."
         alert.addButton(withTitle: "Ouvrir la page")
         alert.addButton(withTitle: "Annuler")
         NSApp.activate(ignoringOtherApps: true)

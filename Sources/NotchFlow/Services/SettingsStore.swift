@@ -2,16 +2,24 @@ import AppKit
 import Combine
 import ServiceManagement
 
-/// User choices for the island, the pages, the screen and the login item.
-/// One instance, shared by the menu, the settings window and the panel.
+/// User choices for the island, the pages, the screens and the login item.
+/// One instance, shared by the menu, the settings window and the panels.
 @MainActor
 final class SettingsStore: ObservableObject {
     static let shared = SettingsStore()
+
+    /// Every screen, or the one the user picked.
+    enum DisplayMode: String {
+        case allScreens
+        case singleScreen
+    }
 
     private enum Keys {
         static let pages = "settings.pages"
         static let scale = "settings.islandScale"
         static let screen = "settings.screenID"
+        static let displays = "settings.displays"
+        static let hideInFullScreen = "settings.hideInFullScreen"
     }
 
     private let defaults = UserDefaults.standard
@@ -19,6 +27,8 @@ final class SettingsStore: ObservableObject {
     @Published private(set) var pages: Set<PanelState.Mode>
     @Published private(set) var islandScale: Double
     @Published private(set) var screenID: CGDirectDisplayID?
+    @Published private(set) var displayMode: DisplayMode
+    @Published private(set) var hideInFullScreen: Bool
     @Published private(set) var launchAtLogin: Bool
     @Published var launchError: String?
 
@@ -30,7 +40,19 @@ final class SettingsStore: ObservableObject {
         let savedScale = defaults.double(forKey: Keys.scale)
         islandScale = savedScale == 0 ? 1 : savedScale
 
-        screenID = (defaults.object(forKey: Keys.screen) as? NSNumber)?.uint32Value
+        let savedScreen = (defaults.object(forKey: Keys.screen) as? NSNumber)?.uint32Value
+        screenID = savedScreen
+
+        // One screen by default: on some Macs the pill of an external display
+        // stays invisible, so NotchFlow no longer promises it.
+        if let raw = defaults.string(forKey: Keys.displays),
+           let saved = DisplayMode(rawValue: raw) {
+            displayMode = saved
+        } else {
+            displayMode = .singleScreen
+        }
+
+        hideInFullScreen = defaults.object(forKey: Keys.hideInFullScreen) as? Bool ?? true
 
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
@@ -57,6 +79,16 @@ final class SettingsStore: ObservableObject {
     func setScale(_ value: Double) {
         islandScale = min(max(value, 0.8), 1.2)
         defaults.set(islandScale, forKey: Keys.scale)
+    }
+
+    func setDisplayMode(_ mode: DisplayMode) {
+        displayMode = mode
+        defaults.set(mode.rawValue, forKey: Keys.displays)
+    }
+
+    func setHideInFullScreen(_ enabled: Bool) {
+        hideInFullScreen = enabled
+        defaults.set(enabled, forKey: Keys.hideInFullScreen)
     }
 
     func setScreen(_ id: CGDirectDisplayID?) {
