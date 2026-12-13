@@ -216,4 +216,4 @@ Les versions : https://github.com/TechnicalMac7140/NotchFlow/releases
 
 ## Contact
 
-Pour me contacter, écrivez à **Tecnicalmac.github.911@outlook.com**.
+Pour me contacter, écrivez à **Technicalmac.Github.911@outlook.com**.
