@@ -10,7 +10,7 @@ La version 3.0 est une **pré-version** : elle ajoute l'île par écran (expéri
 
 ## Télécharger
 
-Téléchargez `NotchFlow-3.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases). La 3.0 est marquée « Pre-release » : la 2.0 reste la version stable. Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchFlow/releases) : c'est la version stable. La 3.0 est une pré-version, marquée « Pre-release » sur la même page (`NotchFlow-3.0.dmg`). Ouvrez le fichier, puis glissez NotchFlow dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
@@ -146,8 +146,11 @@ Sources/NotchFlow/
     PanelState.swift          état partagé (ouvert / fermé, page, taille de l'encoche)
     NotchPanel.swift          panneau flottant au-dessus de la barre de menus
     NotchPanelController.swift  position, survol, gestes, ouverture et fermeture
+    IslandLayout.swift        métriques, cadre, survol, détection du plein écran
+    IslandWindow.swift        fenêtre de l'île (clic au premier clic)
   Views/
     NotchRootView.swift       île, alertes, pages et paroles
+    WelcomeView.swift         fenêtre de bienvenue du premier lancement
     CalendarPage.swift        page calendrier (mois + rendez-vous du jour)
     TimerPage.swift           page minuteur
     ShelfPage.swift           page dépôt de fichiers
@@ -173,7 +176,7 @@ Sources/NotchFlow/
 Resources/Info.plist          bundle de l'app
 Resources/AppIcon.icns        icône de l'app
 Scripts/build-app.sh          compilation + bundle .app
-Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur
+Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur, écrans
 ```
 
 ## Personnaliser
