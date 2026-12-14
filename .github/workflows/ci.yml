@@ -17,15 +17,15 @@ jobs:
       - name: Run tests
         run: |
           xcodebuild test \
-            -project NotchFlow.xcodeproj \
-            -scheme NotchFlow \
+            -project NotchTide.xcodeproj \
+            -scheme NotchTide \
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Release build
         run: |
           xcodebuild build \
-            -project NotchFlow.xcodeproj \
-            -scheme NotchFlow \
+            -project NotchTide.xcodeproj \
+            -scheme NotchTide \
             -configuration Release \
             CODE_SIGNING_ALLOWED=NO
