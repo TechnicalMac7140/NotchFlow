@@ -1,0 +1,41 @@
+name: Rename app to NotchTide
+
+on:
+  push:
+    paths:
+      - '.github/workflows/rename-app.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rename files and identifiers
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git mv Sources/NotchFlow Sources/NotchTide
+          git mv Tests/NotchFlowTests Tests/NotchTideTests
+          git mv NotchFlow.xcodeproj NotchTide.xcodeproj
+          git mv NotchTide.xcodeproj/xcshareddata/xcschemes/NotchFlow.xcscheme \
+                 NotchTide.xcodeproj/xcshareddata/xcschemes/NotchTide.xcscheme
+
+          files=$(git ls-files | grep -E '\.(swift|plist|pbxproj|xcscheme|sh|yml|md|json)$' \
+            | grep -v '^README\.md$' \
+            | grep -v '^\.github/workflows/rename-app\.yml$' || true)
+
+          for f in $files; do
+            sed -i 's/NotchFlow/NotchTide/g; s/notchflow/notchtide/g' "$f"
+          done
+
+          git add -A
+          git commit -m "refactor: renommer l'app en NotchTide"
+          git push origin HEAD:main
