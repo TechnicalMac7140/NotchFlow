@@ -5,7 +5,7 @@ Une app macOS qui ajoute une île dynamique en haut de l'écran, dans l'esprit d
 Sur un Mac avec encoche, l'île épouse l'encoche. Sur un écran sans encoche, une pilule flottante prend sa place au centre du haut de l'écran. Par défaut, l'île apparaît sur l'écran avec encoche ; les Réglages permettent de l'afficher sur tous les écrans (expérimental). Pendant la musique, la pochette et une onde animée apparaissent. Passez la souris sur l'île : un panneau noir s'ouvre sous la barre de menus.
 Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
-> **Nouveau nom.** Le projet s'appelle maintenant **NotchTide**. Le code, le bundle `com.notchflow.app`, l'app installée `NotchFlow.app` et les fichiers `.dmg` gardent encore l'ancien nom jusqu'à la prochaine version.
+> **Nouveau nom.** Le code et l'app compilée s'appellent maintenant **NotchTide**. Les fichiers `.dmg` déjà publiés (2.0 et 3.0) gardent l'ancien nom et installent encore `NotchFlow.app` : le renommage complet arrive avec la prochaine version.
 
 La version 3.0 est une **pré-version** : elle ajoute l'île par écran (expérimental), un décalage des paroles gardé par morceau et une recherche de paroles plus fiable pour Apple Music et Spotify. La 2.0 reste la version stable.
 
@@ -59,17 +59,17 @@ Le panneau se ferme seul quand la souris le quitte, et revient sur la **même pa
 
 ### Avec Xcode
 
-1. Ouvrez `NotchFlow.xcodeproj`.
-2. Choisissez le schéma **NotchFlow** (déjà sélectionné).
+1. Ouvrez `NotchTide.xcodeproj`.
+2. Choisissez le schéma **NotchTide** (déjà sélectionné).
 3. Appuyez sur **Cmd+R**.
 
-Le projet compile les sources de `Sources/NotchFlow` et utilise `Resources/Info.plist`. La signature est « Sign to Run Locally » : aucun compte développeur n'est nécessaire.
+Le projet compile les sources de `Sources/NotchTide` et utilise `Resources/Info.plist`. La signature est « Sign to Run Locally » : aucun compte développeur n'est nécessaire.
 
 ### Avec le script
 
 ```bash
 ./Scripts/build-app.sh
-open NotchFlow.app
+open NotchTide.app
 ```
 
 Si le script n'est pas exécutable :
@@ -102,7 +102,7 @@ Après une recompilation, macOS peut redemander l'autorisation d'automatisation 
 Il arrive que l'Accessibilité reste cochée dans Réglages Système mais que l'app ne voie plus l'autorisation : l'entrée pointe vers l'ancienne signature. Dans ce cas, dans le Terminal :
 
 ```bash
-tccutil reset Accessibility com.notchflow.app
+tccutil reset Accessibility com.notchtide.app
 ```
 
 Relancez ensuite l'app et acceptez la nouvelle demande.
@@ -124,14 +124,14 @@ Safari (YouTube), Podcasts, VLC et les autres lecteurs passent par la session «
 
 ## Vérifications
 
-Les contrôles de l'alerte batterie et du lecteur de paroles sont dans `Tests/NotchFlowTests` :
+Les contrôles de l'alerte batterie et du lecteur de paroles sont dans `Tests/NotchTideTests` :
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift test
 ```
 
-Dans Xcode, **Cmd+U** lance les mêmes 44 vérifications avec le schéma NotchFlow. L'app sert alors d'hôte de test et ne démarre pas l'île.
+Dans Xcode, **Cmd+U** lance les mêmes 44 vérifications avec le schéma NotchTide. L'app sert alors d'hôte de test et ne démarre pas l'île.
 44 vérifications : 9 pour `PowerAlert` (charge, seuils de 20 % et 10 %, batterie pleine, silence au lancement), 6 pour `LyricsParser` (horodatages, métadonnées, tri, lignes invalides), 6 pour `PanelState` (pages, navigation, mémoire), 5 pour `TimerModel`, 4 pour le décalage des paroles, 4 pour le nettoyage des titres avant la recherche de paroles et 10 pour le choix d'écran, la détection du plein écran et le pas du décalage.
 
 ## Intégration continue
@@ -144,8 +144,8 @@ Dans Xcode, **Cmd+U** lance les mêmes 44 vérifications avec le schéma NotchFl
 ## Structure
 
 ```
-NotchFlow.xcodeproj           projet Xcode (Cmd+R)
-Sources/NotchFlow/
+NotchTide.xcodeproj           projet Xcode (Cmd+R)
+Sources/NotchTide/
   main.swift                  point d'entrée (app sans icône dans le Dock)
   AppDelegate.swift           icône de la barre de menus
   Panel/
@@ -182,12 +182,12 @@ Sources/NotchFlow/
 Resources/Info.plist          bundle de l'app
 Resources/AppIcon.icns        icône de l'app
 Scripts/build-app.sh          compilation + bundle .app
-Tests/NotchFlowTests/         vérifications batterie, paroles, pages, minuteur, écrans
+Tests/NotchTideTests/         vérifications batterie, paroles, pages, minuteur, écrans
 ```
 
 ## Personnaliser
 
-- Taille du panneau et rayon des coins : `Sources/NotchFlow/Views/Theme.swift`.
+- Taille du panneau et rayon des coins : `Sources/NotchTide/Views/Theme.swift`.
 - Pages et gestes : `PanelState.Mode`, `NotchPanelController.handleGesture`.
 - Cadence des mises à jour : `NowPlayingModel` (2 s), `SystemModel` (30 s), HUD de volume (1,6 s), alerte de charge (2 s).
 - Largeur de l'île sans encoche : `Theme.notchlessIdleWidth` et `Theme.notchlessLiveWidth`.
@@ -217,4 +217,4 @@ Le code est sur GitHub : https://github.com/TechnicalMac7140/NotchTide (dépôt 
 
 Les versions : https://github.com/TechnicalMac7140/NotchTide/releases
 
-Les fichiers `.dmg` gardent le nom NotchFlow jusqu'à la prochaine version.
+Les fichiers `.dmg` déjà publiés gardent le nom NotchFlow et installent encore `NotchFlow.app`.
