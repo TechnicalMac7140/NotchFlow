@@ -1,3 +1,4 @@
+# Renomme l'app en NotchTide, puis ce fichier est supprimé.
 name: Rename app to NotchTide
 
 on:
