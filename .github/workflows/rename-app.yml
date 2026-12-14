@@ -31,6 +31,7 @@ jobs:
 
           files=$(git ls-files | grep -E '\.(swift|plist|pbxproj|xcscheme|sh|yml|md|json)$' \
             | grep -v '^README\.md$' \
+            | grep -v '^\.github/workflows/ci\.yml$' \
             | grep -v '^\.github/workflows/rename-app\.yml$' || true)
 
           for f in $files; do
