@@ -36,7 +36,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Général") {
-                Toggle("Lancer NotchFlow au démarrage", isOn: launchBinding)
+                Toggle("Lancer NotchTide au démarrage", isOn: launchBinding)
 
                 Picker("Taille de l'île", selection: scaleBinding) {
                     Text("Petite").tag(0.85)
@@ -96,7 +96,7 @@ struct SettingsView: View {
                 Button("Vérifier les mises à jour…") {
                     UpdateChecker.shared.check()
                 }
-                Text("NotchFlow vérifie au lancement, au plus une fois par jour. La vérification lit la page publique des versions. L'app ne s'installe pas seule : ouvrez la page pour télécharger la nouvelle version.")
+                Text("NotchTide vérifie au lancement, au plus une fois par jour. La vérification lit la page publique des versions. L'app ne s'installe pas seule : ouvrez la page pour télécharger la nouvelle version.")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiary)
             }
@@ -119,7 +119,7 @@ enum SettingsWindow {
                 backing: .buffered,
                 defer: false
             )
-            window.title = "Réglages NotchFlow"
+            window.title = "Réglages NotchTide"
             window.contentView = NSHostingView(rootView: SettingsView())
             window.isReleasedWhenClosed = false
             window.center()

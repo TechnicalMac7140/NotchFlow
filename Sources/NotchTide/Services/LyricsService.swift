@@ -53,7 +53,7 @@ final class LyricsService: ObservableObject {
         session = URLSession(configuration: configuration)
 
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        cacheDirectory = base?.appendingPathComponent("NotchFlow/Lyrics", isDirectory: true)
+        cacheDirectory = base?.appendingPathComponent("NotchTide/Lyrics", isDirectory: true)
         if let cacheDirectory {
             try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
         }
@@ -221,7 +221,7 @@ final class LyricsService: ObservableObject {
 
         guard let url = components?.url else { return nil }
         var request = URLRequest(url: url)
-        request.setValue("NotchFlow/3.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("NotchTide/3.0 (macOS)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         do {

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME="NotchFlow"
+APP_NAME="NotchTide"
 APP="$APP_NAME.app"
 
 # The SwiftUI macros live in Xcode. The Command Line Tools alone cannot build

@@ -14,7 +14,7 @@ struct WelcomeView: View {
                     .font(.system(size: 28, weight: .regular))
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Bienvenue dans NotchFlow")
+                    Text("Bienvenue dans NotchTide")
                         .font(.system(size: 18, weight: .semibold))
                     Text("Trois autorisations rendent l'île complète. Vous pouvez les changer plus tard dans Réglages Système.")
                         .font(.system(size: 11.5))
@@ -26,7 +26,7 @@ struct WelcomeView: View {
             row(
                 icon: "music.note",
                 title: "Musique",
-                text: "NotchFlow lit le morceau en cours. macOS demande l'autorisation au premier lancement."
+                text: "NotchTide lit le morceau en cours. macOS demande l'autorisation au premier lancement."
             )
             row(
                 icon: "calendar",
@@ -101,7 +101,7 @@ enum WelcomeWindow {
             backing: .buffered,
             defer: false
         )
-        panel.title = "NotchFlow"
+        panel.title = "NotchTide"
         panel.isReleasedWhenClosed = false
         panel.contentView = NSHostingView(
             rootView: WelcomeView(onClose: { [weak panel] in panel?.close() })

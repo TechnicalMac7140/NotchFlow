@@ -1,5 +1,5 @@
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 /// Battery alert rules: one alert per event, never on the launch reading.
 @MainActor

@@ -31,7 +31,7 @@ final class NotificationMonitor: ObservableObject {
     private var isScanning = false
 
     /// AX calls can wait on another process: keep them off the main thread.
-    private let scanQueue = DispatchQueue(label: "com.notchflow.notifications.ax", qos: .utility)
+    private let scanQueue = DispatchQueue(label: "com.notchtide.notifications.ax", qos: .utility)
 
     private static let visibleSeconds: Double = 5
     private static let repeatWindow: TimeInterval = 30

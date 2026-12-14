@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 /// Which displays carry an island, and how the lyric shift steps.
 final class IslandLayoutTests: XCTestCase {

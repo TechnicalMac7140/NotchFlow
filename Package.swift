@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "NotchFlow",
+    name: "NotchTide",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "NotchFlow",
-            path: "Sources/NotchFlow",
+            name: "NotchTide",
+            path: "Sources/NotchTide",
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("AudioToolbox"),
@@ -16,9 +16,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "NotchFlowTests",
-            dependencies: ["NotchFlow"],
-            path: "Tests/NotchFlowTests"
+            name: "NotchTideTests",
+            dependencies: ["NotchTide"],
+            path: "Tests/NotchTideTests"
         )
     ]
 )

@@ -44,7 +44,7 @@ final class SettingsStore: ObservableObject {
         screenID = savedScreen
 
         // One screen by default: on some Macs the pill of an external display
-        // stays invisible, so NotchFlow no longer promises it.
+        // stays invisible, so NotchTide no longer promises it.
         if let raw = defaults.string(forKey: Keys.displays),
            let saved = DisplayMode(rawValue: raw) {
             displayMode = saved
@@ -115,7 +115,7 @@ final class SettingsStore: ObservableObject {
 
         launchAtLogin = SMAppService.mainApp.status == .enabled
         if enabled, SMAppService.mainApp.status == .requiresApproval {
-            launchError = "Autorisez NotchFlow dans Réglages Système → Général → Ouverture."
+            launchError = "Autorisez NotchTide dans Réglages Système → Général → Ouverture."
         }
     }
 }

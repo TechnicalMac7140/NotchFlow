@@ -6,7 +6,7 @@ import AppKit
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
-    static let repository = "TechnicalMac7140/NotchFlow"
+    static let repository = "TechnicalMac7140/NotchTide"
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.0"
@@ -69,7 +69,7 @@ final class UpdateChecker: ObservableObject {
 
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("NotchFlow/\(Self.version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("NotchTide/\(Self.version)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 8
 
         do {
@@ -98,7 +98,7 @@ final class UpdateChecker: ObservableObject {
 
     private func showUpToDate() {
         let alert = NSAlert()
-        alert.messageText = "NotchFlow est à jour"
+        alert.messageText = "NotchTide est à jour"
         alert.informativeText = "Version \(Self.version)."
         alert.addButton(withTitle: "OK")
         NSApp.activate(ignoringOtherApps: true)

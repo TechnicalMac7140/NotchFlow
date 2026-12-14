@@ -1,5 +1,5 @@
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 /// Page rules: swipe only walks the pages the user keeps on.
 @MainActor

@@ -29,14 +29,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(
             systemSymbolName: "rectangle.topthird.inset.filled",
-            accessibilityDescription: "NotchFlow"
-        ) ?? NSImage(systemSymbolName: "music.note", accessibilityDescription: "NotchFlow")
+            accessibilityDescription: "NotchTide"
+        ) ?? NSImage(systemSymbolName: "music.note", accessibilityDescription: "NotchTide")
 
         let menu = NSMenu()
         menu.delegate = self
 
         let version = NSMenuItem(
-            title: "NotchFlow \(UpdateChecker.version)",
+            title: "NotchTide \(UpdateChecker.version)",
             action: nil,
             keyEquivalent: ""
         )
@@ -76,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Quitter NotchFlow", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quitter NotchTide", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 

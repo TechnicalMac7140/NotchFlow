@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>fr</string>
     <key>CFBundleExecutable</key>
-    <string>NotchFlow</string>
+    <string>NotchTide</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.notchflow.app</string>
+    <string>com.notchtide.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>NotchFlow</string>
+    <string>NotchTide</string>
     <key>CFBundleDisplayName</key>
-    <string>NotchFlow</string>
+    <string>NotchTide</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -29,10 +29,10 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>NotchFlow contrôle Spotify et Musique pour afficher et piloter la lecture en cours.</string>
+    <string>NotchTide contrôle Spotify et Musique pour afficher et piloter la lecture en cours.</string>
     <key>NSCalendarsUsageDescription</key>
-    <string>NotchFlow affiche votre prochain rendez-vous dans l'encoche.</string>
+    <string>NotchTide affiche votre prochain rendez-vous dans l'encoche.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>NotchFlow affiche votre prochain rendez-vous dans l'encoche.</string>
+    <string>NotchTide affiche votre prochain rendez-vous dans l'encoche.</string>
 </dict>
 </plist>

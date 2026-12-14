@@ -1,5 +1,5 @@
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 /// LRC checks for the lyrics shown under the track.
 final class LyricsParserTests: XCTestCase {

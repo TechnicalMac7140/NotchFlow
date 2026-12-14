@@ -1,5 +1,5 @@
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 @MainActor
 final class TimerModelTests: XCTestCase {

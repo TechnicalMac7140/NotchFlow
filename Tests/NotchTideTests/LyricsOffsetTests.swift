@@ -1,5 +1,5 @@
 import XCTest
-@testable import NotchFlow
+@testable import NotchTide
 
 /// Manual lyric shift: positive moves the lines later.
 final class LyricsOffsetTests: XCTestCase {

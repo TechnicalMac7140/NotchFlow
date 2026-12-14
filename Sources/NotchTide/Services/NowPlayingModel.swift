@@ -314,7 +314,7 @@ final class NowPlayingModel: ObservableObject {
         set artPath to ""
         try
             if (count of artworks of current track) > 0 then
-                set artPath to "/tmp/notchflow-art-" & (persistent ID of current track) & ".jpg"
+                set artPath to "/tmp/notchtide-art-" & (persistent ID of current track) & ".jpg"
                 if not (exists (POSIX file artPath)) then
                     set artData to data of artwork 1 of current track
                     set f to open for access (POSIX file artPath) with write permission

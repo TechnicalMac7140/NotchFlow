@@ -52,12 +52,12 @@
 			containerPortal = A10000000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000010;
-			remoteInfo = NotchFlow;
+			remoteInfo = NotchTide;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000011 /* NotchFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NotchFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000011 /* NotchTide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NotchTide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* PanelState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelState.swift; sourceTree = "<group>"; };
@@ -96,7 +96,7 @@
 		B20000000000000000000003 /* PanelStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelStateTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000004 /* TimerModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerModelTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000005 /* LyricsOffsetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsOffsetTests.swift; sourceTree = "<group>"; };
-		B10000000000000000000011 /* NotchFlowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NotchFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000011 /* NotchTideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NotchTideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000001 /* PowerAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerAlertTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* LyricsParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsParserTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000006 /* IslandLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandLayoutTests.swift; sourceTree = "<group>"; };
@@ -123,7 +123,7 @@
 		A10000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000004 /* NotchFlow */,
+				A10000000000000000000004 /* NotchTide */,
 				A10000000000000000000008 /* Resources */,
 				A10000000000000000000009 /* Scripts */,
 				B10000000000000000000018 /* Tests */,
@@ -136,13 +136,13 @@
 		A10000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000011 /* NotchFlow.app */,
-				B10000000000000000000011 /* NotchFlowTests.xctest */,
+				A10000000000000000000011 /* NotchTide.app */,
+				B10000000000000000000011 /* NotchTideTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000004 /* NotchFlow */ = {
+		A10000000000000000000004 /* NotchTide */ = {
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000001 /* main.swift */,
@@ -151,8 +151,8 @@
 				A10000000000000000000006 /* Views */,
 				A10000000000000000000007 /* Services */,
 			);
-			name = NotchFlow;
-			path = Sources/NotchFlow;
+			name = NotchTide;
+			path = Sources/NotchTide;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000005 /* Panel */ = {
@@ -232,15 +232,15 @@
 				B20000000000000000000006 /* IslandLayoutTests.swift */,
 			);
 			name = Tests;
-			path = Tests/NotchFlowTests;
+			path = Tests/NotchTideTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000010 /* NotchFlow */ = {
+		A10000000000000000000010 /* NotchTide */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000018 /* Build configuration list for PBXNativeTarget "NotchFlow" */;
+			buildConfigurationList = A10000000000000000000018 /* Build configuration list for PBXNativeTarget "NotchTide" */;
 			buildPhases = (
 				A10000000000000000000012 /* Sources */,
 				A10000000000000000000013 /* Frameworks */,
@@ -250,14 +250,14 @@
 			);
 			dependencies = (
 			);
-			name = NotchFlow;
-			productName = NotchFlow;
-			productReference = A10000000000000000000011 /* NotchFlow.app */;
+			name = NotchTide;
+			productName = NotchTide;
+			productReference = A10000000000000000000011 /* NotchTide.app */;
 			productType = "com.apple.product-type.application";
 		};
-		B10000000000000000000010 /* NotchFlowTests */ = {
+		B10000000000000000000010 /* NotchTideTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B10000000000000000000015 /* Build configuration list for PBXNativeTarget "NotchFlowTests" */;
+			buildConfigurationList = B10000000000000000000015 /* Build configuration list for PBXNativeTarget "NotchTideTests" */;
 			buildPhases = (
 				B10000000000000000000012 /* Sources */,
 				B10000000000000000000013 /* Frameworks */,
@@ -268,9 +268,9 @@
 			dependencies = (
 				B10000000000000000000019 /* PBXTargetDependency */,
 			);
-			name = NotchFlowTests;
-			productName = NotchFlowTests;
-			productReference = B10000000000000000000011 /* NotchFlowTests.xctest */;
+			name = NotchTideTests;
+			productName = NotchTideTests;
+			productReference = B10000000000000000000011 /* NotchTideTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -292,7 +292,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000015 /* Build configuration list for PBXProject "NotchFlow" */;
+			buildConfigurationList = A10000000000000000000015 /* Build configuration list for PBXProject "NotchTide" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = fr;
 			hasScannedForEncodings = 0;
@@ -305,8 +305,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000010 /* NotchFlow */,
-				B10000000000000000000010 /* NotchFlowTests */,
+				A10000000000000000000010 /* NotchTide */,
+				B10000000000000000000010 /* NotchTideTests */,
 			);
 		};
 /* End PBXProject section */
@@ -385,7 +385,7 @@
 /* Begin PBXTargetDependency section */
 		B10000000000000000000019 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000010 /* NotchFlow */;
+			target = A10000000000000000000010 /* NotchTide */;
 			targetProxy = B1000000000000000000001A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -475,7 +475,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.notchflow.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.notchtide.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -500,7 +500,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.notchflow.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.notchtide.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -516,10 +516,10 @@
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.notchflow.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.notchtide.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchFlow.app/Contents/MacOS/NotchFlow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchTide.app/Contents/MacOS/NotchTide";
 			};
 			name = Debug;
 		};
@@ -531,17 +531,17 @@
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.notchflow.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.notchtide.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchFlow.app/Contents/MacOS/NotchFlow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchTide.app/Contents/MacOS/NotchTide";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000015 /* Build configuration list for PBXProject "NotchFlow" */ = {
+		A10000000000000000000015 /* Build configuration list for PBXProject "NotchTide" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000016 /* Debug */,
@@ -550,7 +550,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000018 /* Build configuration list for PBXNativeTarget "NotchFlow" */ = {
+		A10000000000000000000018 /* Build configuration list for PBXNativeTarget "NotchTide" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000019 /* Debug */,
@@ -559,7 +559,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B10000000000000000000015 /* Build configuration list for PBXNativeTarget "NotchFlowTests" */ = {
+		B10000000000000000000015 /* Build configuration list for PBXNativeTarget "NotchTideTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B10000000000000000000016 /* Debug */,
