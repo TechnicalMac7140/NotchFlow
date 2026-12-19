@@ -7,7 +7,7 @@ Le code est écrit de zéro : aucun code d'Alcove ni de Canapé n'est utilisé.
 
 > **Nouveau nom.** Le code et l'app compilée s'appellent maintenant **NotchTide**. Les fichiers `.dmg` déjà publiés (2.0 et 3.0) gardent l'ancien nom et installent encore `NotchFlow.app` : le renommage complet arrive avec la prochaine version.
 
-La version 3.0 est une **pré-version** : elle ajoute l'île par écran (expérimental), un décalage des paroles gardé par morceau et une recherche de paroles plus fiable pour Apple Music et Spotify. La 2.0 reste la version stable.
+La version 3.0 ajoute l'île par écran (expérimental), un décalage des paroles gardé par morceau et une recherche de paroles plus fiable pour Apple Music et Spotify.
 
 ## Contact
 
@@ -17,7 +17,7 @@ Pour me contacter, écrivez à **Technicalmac.Github.911@outlook.com**.
 
 ## Télécharger
 
-Téléchargez `NotchFlow-2.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchTide/releases) : c'est la version stable. La 3.0 est une pré-version, marquée « Pre-release » sur la même page (`NotchFlow-3.0.dmg`). Ouvrez le fichier, puis glissez l'app dans Applications. Xcode n'est pas nécessaire.
+Téléchargez `NotchFlow-3.0.dmg` dans la [page des versions](https://github.com/TechnicalMac7140/NotchTide/releases) : c'est la dernière version. Ouvrez le fichier, puis glissez l'app dans Applications. Xcode n'est pas nécessaire.
 
 L'app n'est pas signée par un compte développeur Apple. Au premier lancement, macOS peut la bloquer. Ouvrez **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même**. Ou dans le Terminal :
 
