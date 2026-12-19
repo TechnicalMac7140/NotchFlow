@@ -206,7 +206,7 @@ Tests/NotchTideTests/         vérifications batterie, paroles, pages, minuteur,
 - Sur un écran externe, macOS peut garder la pilule hors de l'espace visible quand cet écran utilise un espace différent.
 - Le menu de sortie audio liste les périphériques du Mac. Il ne change pas le mode des AirPods (réduction de bruit).
 - La session « Lecture en cours » de macOS est une API système non documentée : elle peut changer avec une mise à jour de macOS.
-- Les mises à jour : au lancement, au plus une fois par jour, l'app lit la liste des versions sur GitHub. Elle n'installe pas la mise à jour elle-même ; les bêta comptent aussi ; la 3.0 est la dernière version publiée.
+- Les mises à jour : au lancement, au plus une fois par jour, l'app lit la liste des versions sur GitHub. Elle n'installe pas la mise à jour elle-même ; les bêta comptent aussi. La 3.0 est la dernière version publiée.
 - Le minuteur ne joue pas de son : le panneau affiche « Terminé ».
 - Le dépôt de fichiers garde un lien vers le fichier. Si le fichier est déplacé ou supprimé, le lien ne marche plus.
 - Pas de HUD de luminosité. Le HUD de volume dépend du périphérique de sortie : certains écrans et cartes USB n'exposent pas de volume réglable.
